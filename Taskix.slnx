@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Taskix.Core/Taskix.Core.csproj" />
+    <Project Path="src/Taskix.Mcp/Taskix.Mcp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Taskix.Tests/Taskix.Tests.csproj" />
+  </Folder>
+</Solution>

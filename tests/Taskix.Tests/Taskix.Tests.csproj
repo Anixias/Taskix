@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<IsPackable>false</IsPackable>
+		<OutputType>Exe</OutputType>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="xunit.v3" />
+		<PackageReference Include="ModelContextProtocol" />
+		<Using Include="Xunit" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Taskix.Core\Taskix.Core.csproj" />
+		<ProjectReference Include="..\..\src\Taskix.Mcp\Taskix.Mcp.csproj" />
+	</ItemGroup>
+</Project>
