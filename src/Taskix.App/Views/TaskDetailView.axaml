@@ -1,0 +1,270 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Taskix.App.ViewModels"
+             xmlns:app="using:Taskix.App"
+             xmlns:core="using:Taskix.Core"
+             xmlns:controls="using:Taskix.App.Controls"
+             xmlns:md="using:Taskix.App.Markdown"
+             x:Class="Taskix.App.Views.TaskDetailView"
+             x:DataType="vm:TaskDetailViewModel">
+	<UserControl.Styles>
+		<Style Selector="TextBox.plain">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderBrush" Value="Transparent" />
+		</Style>
+		<Style Selector="TextBox.plain:pointerover /template/ Border#PART_BorderElement">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
+		</Style>
+		<Style Selector="TextBlock.field">
+			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+			<Setter Property="VerticalAlignment" Value="Center" />
+			<Setter Property="Margin" Value="0,0,12,0" />
+		</Style>
+		<Style Selector="Button.link">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="Padding" Value="4,2" />
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+			<Setter Property="HorizontalContentAlignment" Value="Left" />
+		</Style>
+		<Style Selector="Border.entry">
+			<Setter Property="Background" Value="{DynamicResource CardBrush}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="6" />
+			<Setter Property="Padding" Value="10,8" />
+		</Style>
+		<Style Selector="Border.entry.retracted">
+			<Setter Property="Opacity" Value="0.55" />
+		</Style>
+	</UserControl.Styles>
+
+	<DockPanel>
+		<Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="16,12,10,0">
+			<controls:Octicon Kind="{Binding Status, Converter={x:Static app:Glyphs.StatusKind}}"
+			                  Tone="{Binding Status, Converter={x:Static app:Glyphs.StatusTone}}" Margin="0,0,8,0" />
+			<SelectableTextBlock Grid.Column="1" Text="{Binding Ref}" Classes="muted" VerticalAlignment="Center" />
+			<Button Grid.Column="2" Classes="flat" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseDetailCommand}">
+				<controls:Octicon Kind="x" Foreground="{DynamicResource MutedTextBrush}" />
+			</Button>
+		</Grid>
+
+		<Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource PaneEdgeBrush}" BorderThickness="0,1,0,0" Padding="16,10,16,14">
+			<StackPanel Spacing="8">
+				<Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding ReplyTo, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<controls:Octicon Kind="reply" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,6,0" />
+					<TextBlock Grid.Column="1" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+					           Text="{Binding ReplyTo.Ref, StringFormat='Reply to {0}', FallbackValue=''}" />
+					<Button Grid.Column="2" Classes="flat" Command="{Binding CancelReplyCommand}">
+						<controls:Octicon Kind="x" Width="12" Height="12" Foreground="{DynamicResource MutedTextBrush}" />
+					</Button>
+				</Grid>
+				<TextBox Text="{Binding NewEntryBody}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="220">
+					<TextBox.KeyBindings>
+						<KeyBinding Gesture="Ctrl+Enter" Command="{Binding AddEntryCommand}" />
+					</TextBox.KeyBindings>
+				</TextBox>
+				<Grid ColumnDefinitions="*,Auto">
+					<ComboBox ItemsSource="{Binding EntryKinds}" SelectedItem="{Binding NewEntryKind}" MinWidth="140">
+						<ComboBox.ItemTemplate>
+							<DataTemplate x:DataType="core:EntryKind">
+								<StackPanel Orientation="Horizontal" Spacing="8">
+									<controls:Octicon Kind="{Binding Converter={x:Static app:Glyphs.EntryKindGlyph}}"
+									                  Tone="{Binding Converter={x:Static app:Glyphs.EntryKindTone}}" />
+									<TextBlock Text="{Binding Converter={x:Static app:Glyphs.Label}}" />
+								</StackPanel>
+							</DataTemplate>
+						</ComboBox.ItemTemplate>
+					</ComboBox>
+					<Button Grid.Column="1" Content="Add" IsDefault="True" Command="{Binding AddEntryCommand}" />
+				</Grid>
+			</StackPanel>
+		</Border>
+
+		<ScrollViewer>
+			<StackPanel Margin="10,4,16,16" Spacing="18">
+				<Panel>
+					<md:MarkdownText Markdown="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="6,4"
+					                 Cursor="IBeam" Background="Transparent" IsVisible="{Binding !IsEditingTitle}" PointerReleased="TitleClicked" />
+					<TextBox x:Name="TitleBox" Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
+					         IsVisible="{Binding IsEditingTitle}" LostFocus="EditLostFocus">
+						<TextBox.KeyBindings>
+							<KeyBinding Gesture="Enter" Command="{Binding CommitEditsCommand}" />
+							<KeyBinding Gesture="Escape" Command="{Binding CancelEditsCommand}" />
+						</TextBox.KeyBindings>
+					</TextBox>
+				</Panel>
+
+				<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="6,0,0,0" RowSpacing="8">
+					<TextBlock Classes="field" Text="Status" />
+					<ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}" MinWidth="170">
+						<ComboBox.ItemTemplate>
+							<DataTemplate x:DataType="core:Status">
+								<StackPanel Orientation="Horizontal" Spacing="8">
+									<controls:Octicon Kind="{Binding Converter={x:Static app:Glyphs.StatusKind}}"
+									                  Tone="{Binding Converter={x:Static app:Glyphs.StatusTone}}" />
+									<TextBlock Text="{Binding Converter={x:Static app:Glyphs.Label}}" />
+								</StackPanel>
+							</DataTemplate>
+						</ComboBox.ItemTemplate>
+					</ComboBox>
+
+					<TextBlock Grid.Row="1" Grid.Column="0" Classes="field" Text="Priority" />
+					<ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" MinWidth="170">
+						<ComboBox.ItemTemplate>
+							<DataTemplate x:DataType="core:Priority">
+								<StackPanel Orientation="Horizontal" Spacing="8">
+									<Panel Width="16">
+										<controls:Octicon Kind="{Binding Converter={x:Static app:Glyphs.PriorityKind}}"
+										                  Tone="{Binding Converter={x:Static app:Glyphs.PriorityTone}}" />
+									</Panel>
+									<TextBlock Text="{Binding Converter={x:Static app:Glyphs.Label}}" />
+								</StackPanel>
+							</DataTemplate>
+						</ComboBox.ItemTemplate>
+					</ComboBox>
+
+					<TextBlock Grid.Row="2" Grid.Column="0" Classes="field" Text="Labels" />
+					<TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Labels}" LostFocus="EditLostFocus">
+						<TextBox.InnerLeftContent>
+							<controls:Octicon Kind="tag" Foreground="{DynamicResource MutedTextBrush}" Margin="8,0,0,0" />
+						</TextBox.InnerLeftContent>
+						<TextBox.KeyBindings>
+							<KeyBinding Gesture="Enter" Command="{Binding CommitEditsCommand}" />
+						</TextBox.KeyBindings>
+					</TextBox>
+
+					<TextBlock Grid.Row="3" Grid.Column="0" Classes="field" Text="Claimed by"
+					           IsVisible="{Binding ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					<StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+					            IsVisible="{Binding ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}">
+						<controls:Octicon Tone="Blue" Kind="{Binding ClaimedBy, Converter={x:Static app:Glyphs.ActorKind}}" VerticalAlignment="Center" />
+						<SelectableTextBlock Text="{Binding ClaimedBy}" VerticalAlignment="Center" />
+						<Button Content="Release" Command="{Binding ReleaseCommand}" />
+					</StackPanel>
+
+					<TextBlock Grid.Row="4" Grid.Column="0" Classes="field" Text="Parent"
+					           IsVisible="{Binding ParentRef, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					<Button Grid.Row="4" Grid.Column="1" Classes="link" HorizontalAlignment="Left"
+					        IsVisible="{Binding ParentRef, Converter={x:Static ObjectConverters.IsNotNull}}"
+					        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenCommand}" CommandParameter="{Binding ParentRef}">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<controls:Octicon Kind="git-merge" Foreground="{DynamicResource MutedTextBrush}" />
+							<TextBlock Text="{Binding ParentRef}" />
+						</StackPanel>
+					</Button>
+				</Grid>
+
+				<StackPanel Margin="6,0,0,0">
+					<Grid ColumnDefinitions="*,Auto">
+						<TextBlock Classes="section" Text="Description" VerticalAlignment="Center" />
+						<Button Grid.Column="1" Classes="flat" Click="EditDescriptionClicked" ToolTip.Tip="Edit"
+						        IsVisible="{Binding !IsEditingDescription}">
+							<controls:Octicon Kind="pencil" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+						</Button>
+					</Grid>
+					<md:MarkdownView Markdown="{Binding Description}" IsVisible="{Binding !IsEditingDescription}" />
+					<TextBox x:Name="DescriptionBox" Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120"
+					         IsVisible="{Binding IsEditingDescription}" LostFocus="EditLostFocus">
+						<TextBox.KeyBindings>
+							<KeyBinding Gesture="Escape" Command="{Binding CancelEditsCommand}" />
+						</TextBox.KeyBindings>
+					</TextBox>
+				</StackPanel>
+
+				<StackPanel Margin="6,0,0,0" IsVisible="{Binding Subtasks.Count, Converter={x:Static app:Glyphs.Positive}}">
+					<TextBlock Classes="section" Text="Subtasks" />
+					<ItemsControl ItemsSource="{Binding Subtasks}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="core:TaskItem">
+								<Button Classes="link" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Ref}">
+									<Grid ColumnDefinitions="Auto,Auto,*">
+										<controls:Octicon Kind="{Binding Status, Converter={x:Static app:Glyphs.StatusKind}}"
+										                  Tone="{Binding Status, Converter={x:Static app:Glyphs.StatusTone}}" Margin="0,0,8,0" />
+										<TextBlock Grid.Column="1" Text="{Binding Ref}" Classes="muted" Margin="0,0,8,0" />
+										<md:MarkdownText Grid.Column="2" Markdown="{Binding Title}" TextTrimming="CharacterEllipsis" />
+									</Grid>
+								</Button>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+
+				<StackPanel Margin="6,0,0,0" IsVisible="{Binding Links.Count, Converter={x:Static app:Glyphs.Positive}}">
+					<TextBlock Classes="section" Text="Links" />
+					<ItemsControl ItemsSource="{Binding Links}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:LinkRow">
+								<Button Classes="link" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenCommand}" CommandParameter="{Binding TargetRef}">
+									<StackPanel Orientation="Horizontal" Spacing="8">
+										<controls:Octicon Kind="link" Foreground="{DynamicResource MutedTextBrush}" />
+										<TextBlock Text="{Binding Relation}" Classes="muted" />
+										<TextBlock Text="{Binding TargetRef}" />
+									</StackPanel>
+								</Button>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+
+				<StackPanel Margin="6,0,0,0">
+					<TextBlock Classes="section" Text="Timeline" />
+					<ItemsControl ItemsSource="{Binding Timeline}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:TimelineItem">
+								<Panel Margin="0,0,0,8">
+									<Border Classes="entry" Classes.retracted="{Binding Entry.IsRetracted, FallbackValue=False}" IsVisible="{Binding IsEntry}">
+										<StackPanel Spacing="6">
+											<Grid ColumnDefinitions="Auto,Auto,*,Auto">
+												<controls:Octicon Kind="{Binding Entry.Kind, Converter={x:Static app:Glyphs.EntryKindGlyph}, FallbackValue='note'}"
+												                  Tone="{Binding Entry.Kind, Converter={x:Static app:Glyphs.EntryKindTone}, FallbackValue='Neutral'}" Margin="0,0,8,0" />
+												<TextBlock Grid.Column="1" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center"
+												           Text="{Binding Entry.Kind, Converter={x:Static app:Glyphs.Label}, FallbackValue=''}" />
+												<TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+													<Run Text="{Binding Entry.Ref, FallbackValue=''}" />
+													<Run Text="·" />
+													<Run Text="{Binding Actor}" />
+													<Run Text="·" />
+													<Run Text="{Binding At, Converter={x:Static app:Glyphs.LocalTime}}" />
+												</TextBlock>
+												<Button Grid.Column="3" Classes="flat" ToolTip.Tip="Reply"
+												        Command="{Binding $parent[UserControl].((vm:TaskDetailViewModel)DataContext).ReplyCommand}"
+												        CommandParameter="{Binding Entry}">
+													<controls:Octicon Kind="reply" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+												</Button>
+											</Grid>
+											<TextBlock Classes="caption" TextWrapping="Wrap"
+											           IsVisible="{Binding Entry.IsRetracted, FallbackValue=False}"
+											           Text="{Binding Entry.RetractedReason, StringFormat='Retracted: {0}', FallbackValue=''}" />
+											<md:MarkdownView Markdown="{Binding Entry.Body, FallbackValue=''}" />
+											<TextBlock Classes="caption" IsVisible="{Binding Entry.ReplyTo, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+											           Text="{Binding Entry.ReplyTo, StringFormat='Reply to E{0}', FallbackValue=''}" />
+										</StackPanel>
+									</Border>
+									<Grid ColumnDefinitions="Auto,*" IsVisible="{Binding !IsEntry}" Margin="4,0,0,0">
+										<controls:Octicon Kind="{Binding Actor, Converter={x:Static app:Glyphs.ActorKind}}" Width="12" Height="12"
+										                  Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Top" Margin="0,2,8,0" />
+										<TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap">
+											<Run Text="{Binding Actor}" FontWeight="SemiBold" />
+											<Run Text="{Binding Change}" />
+											<Run Text="·" />
+											<Run Text="{Binding At, Converter={x:Static app:Glyphs.LocalTime}}" />
+										</TextBlock>
+									</Grid>
+								</Panel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+
+				<TextBlock Classes="caption" Margin="6,0,0,0">
+					<Run Text="Created" />
+					<Run Text="{Binding CreatedAt, Converter={x:Static app:Glyphs.LocalTime}}" />
+					<Run Text="· Updated" />
+					<Run Text="{Binding UpdatedAt, Converter={x:Static app:Glyphs.LocalTime}}" />
+				</TextBlock>
+			</StackPanel>
+		</ScrollViewer>
+	</DockPanel>
+</UserControl>

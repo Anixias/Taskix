@@ -6,10 +6,13 @@
 	<ItemGroup>
 		<PackageReference Include="xunit.v3" />
 		<PackageReference Include="ModelContextProtocol" />
+		<PackageReference Include="Avalonia.Headless" />
+		<PackageReference Include="Avalonia.Skia" />
 		<Using Include="Xunit" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Taskix.Core\Taskix.Core.csproj" />
 		<ProjectReference Include="..\..\src\Taskix.Mcp\Taskix.Mcp.csproj" />
+		<ProjectReference Include="..\..\src\Taskix.App\Taskix.App.csproj" />
 	</ItemGroup>
 </Project>

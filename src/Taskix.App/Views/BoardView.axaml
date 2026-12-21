@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Taskix.App.ViewModels"
+             xmlns:app="using:Taskix.App"
+             xmlns:controls="using:Taskix.App.Controls"
+             xmlns:md="using:Taskix.App.Markdown"
+             x:Class="Taskix.App.Views.BoardView"
+             x:DataType="vm:MainViewModel">
+	<UserControl.Styles>
+		<Style Selector="Border.column">
+			<Setter Property="Background" Value="{DynamicResource ColumnBrush}" />
+			<Setter Property="CornerRadius" Value="8" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="BorderBrush" Value="Transparent" />
+		</Style>
+		<Style Selector="Border.column.dropTarget">
+			<Setter Property="Background" Value="{DynamicResource DropHighlightBrush}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+		</Style>
+		<Style Selector="Border.card">
+			<Setter Property="Background" Value="{DynamicResource CardBrush}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="6" />
+			<Setter Property="Padding" Value="10,8" />
+			<Setter Property="Margin" Value="0,0,0,6" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+		<Style Selector="Border.card:pointerover">
+			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeHoverBrush}" />
+		</Style>
+		<Style Selector="Border.card.selected">
+			<Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+		</Style>
+	</UserControl.Styles>
+
+	<DockPanel>
+		<Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="18,12,18,4">
+			<StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+				<TextBlock Text="{Binding SelectedProject.Project.Name, FallbackValue=''}" FontSize="20" FontWeight="SemiBold" />
+				<TextBlock Text="{Binding SelectedProject.Key, FallbackValue=''}" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+			</StackPanel>
+			<TextBox Grid.Column="1" Width="220" Margin="0,0,8,0" Text="{Binding Board.Filter}" PlaceholderText="Filter">
+				<TextBox.InnerLeftContent>
+					<controls:Octicon Kind="search" Foreground="{DynamicResource MutedTextBrush}" Margin="8,0,0,0" />
+				</TextBox.InnerLeftContent>
+			</TextBox>
+			<TextBox Grid.Column="2" x:Name="NewTaskBox" Width="260" Text="{Binding NewTaskTitle}" PlaceholderText="New task"
+			         IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
+				<TextBox.InnerLeftContent>
+					<controls:Octicon Kind="plus" Foreground="{DynamicResource MutedTextBrush}" Margin="8,0,0,0" />
+				</TextBox.InnerLeftContent>
+				<TextBox.KeyBindings>
+					<KeyBinding Gesture="Enter" Command="{Binding CreateTaskCommand}" />
+				</TextBox.KeyBindings>
+			</TextBox>
+		</Grid>
+
+		<Border DockPanel.Dock="Top" Background="{DynamicResource ErrorBrush}" CornerRadius="6" Margin="18,6,18,0" Padding="10,6"
+		        IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+			<Grid ColumnDefinitions="Auto,*,Auto">
+				<controls:Octicon Kind="alert" Tone="Red" Margin="0,0,8,0" />
+				<TextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center" />
+				<Button Grid.Column="2" Classes="flat" Command="{Binding DismissErrorCommand}">
+					<controls:Octicon Kind="x" Foreground="{DynamicResource MutedTextBrush}" />
+				</Button>
+			</Grid>
+		</Border>
+
+		<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+			<ItemsControl ItemsSource="{Binding Board.Columns}" Margin="12,10,12,12">
+				<ItemsControl.ItemsPanel>
+					<ItemsPanelTemplate>
+						<StackPanel Orientation="Horizontal" Spacing="10" />
+					</ItemsPanelTemplate>
+				</ItemsControl.ItemsPanel>
+				<ItemsControl.ItemTemplate>
+					<DataTemplate x:DataType="vm:ColumnViewModel">
+						<Border Classes="column" Width="248" DragDrop.AllowDrop="True">
+							<DockPanel>
+								<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="12,10,12,8">
+									<controls:Octicon Kind="{Binding Status, Converter={x:Static app:Glyphs.StatusKind}}"
+									                  Tone="{Binding Status, Converter={x:Static app:Glyphs.StatusTone}}" />
+									<TextBlock Text="{Binding Status, Converter={x:Static app:Glyphs.Label}}" FontWeight="SemiBold" />
+									<TextBlock Text="{Binding Count}" Classes="muted" />
+								</StackPanel>
+								<Button DockPanel.Dock="Bottom" Classes="flat" HorizontalAlignment="Center" Margin="0,0,0,8"
+								        Content="{Binding ToggleText}" Command="{Binding ToggleAllCommand}"
+								        IsVisible="{Binding ToggleText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+								<ScrollViewer VerticalScrollBarVisibility="Auto">
+									<ItemsControl ItemsSource="{Binding Cards}" Margin="8,0,8,8">
+										<ItemsControl.ItemTemplate>
+											<DataTemplate x:DataType="vm:CardViewModel">
+												<Border Classes="card" Classes.selected="{Binding IsSelected}"
+												        PointerPressed="CardPressed" PointerMoved="CardMoved" PointerReleased="CardReleased">
+													<StackPanel Spacing="6">
+														<Grid ColumnDefinitions="Auto,*,Auto">
+															<TextBlock Text="{Binding Task.Ref}" Classes="caption" />
+															<controls:Octicon Grid.Column="2" Width="14" Height="14"
+															                  Kind="{Binding Task.Priority, Converter={x:Static app:Glyphs.PriorityKind}}"
+															                  Tone="{Binding Task.Priority, Converter={x:Static app:Glyphs.PriorityTone}}"
+															                  ToolTip.Tip="{Binding Task.Priority, Converter={x:Static app:Glyphs.Label}}" />
+														</Grid>
+														<md:MarkdownText Markdown="{Binding Task.Title}" TextWrapping="Wrap" FontWeight="Medium" />
+														<ItemsControl ItemsSource="{Binding Task.Labels}" IsVisible="{Binding Task.Labels.Count, Converter={x:Static app:Glyphs.Positive}}">
+															<ItemsControl.ItemsPanel>
+																<ItemsPanelTemplate>
+																	<WrapPanel />
+																</ItemsPanelTemplate>
+															</ItemsControl.ItemsPanel>
+															<ItemsControl.ItemTemplate>
+																<DataTemplate x:DataType="x:String">
+																	<Border Background="{DynamicResource LabelChipBrush}" CornerRadius="4" Padding="6,1" Margin="0,0,4,4">
+																		<TextBlock Text="{Binding}" FontSize="11" />
+																	</Border>
+																</DataTemplate>
+															</ItemsControl.ItemTemplate>
+														</ItemsControl>
+														<StackPanel Orientation="Horizontal" Spacing="6"
+														            IsVisible="{Binding Task.ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}">
+															<controls:Octicon Width="14" Height="14" Tone="Blue"
+															                  Kind="{Binding Task.ClaimedBy, Converter={x:Static app:Glyphs.ActorKind}}" />
+															<TextBlock Text="{Binding Task.ClaimedBy}" Classes="caption" TextTrimming="CharacterEllipsis" />
+														</StackPanel>
+													</StackPanel>
+												</Border>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+								</ScrollViewer>
+							</DockPanel>
+						</Border>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+		</ScrollViewer>
+	</DockPanel>
+</UserControl>

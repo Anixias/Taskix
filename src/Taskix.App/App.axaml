@@ -1,0 +1,203 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:Taskix.App.Views"
+             x:Class="Taskix.App.App"
+             RequestedThemeVariant="Default">
+	<Application.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.ThemeDictionaries>
+				<ResourceDictionary x:Key="Light">
+					<SolidColorBrush x:Key="MenuFlyoutPresenterBackground">#FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="ToolTipBackground">#FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ToolTipBorderBrush">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver">#14000000</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed">#22000000</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground">#8C000000</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver">#8C000000</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed">#8C000000</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuSeparatorBrush">#29000000</SolidColorBrush>
+					<SolidColorBrush x:Key="CaptionButtonBackground">#14000000</SolidColorBrush>
+					<SolidColorBrush x:Key="CaptionButtonBorderBrush">#22000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBackground">#0A000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBackgroundPointerOver">#14000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBackgroundPressed">#1F000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBackgroundDisabled">#05000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBorderBrush">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBorderBrushPointerOver">#B9BCC4</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBorderBrushPressed">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBorderBrushDisabled">#EAECF0</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonForegroundDisabled">#59000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ToggleButtonBackground">#0A000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver">#14000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ToggleButtonBackgroundPressed">#1F000000</SolidColorBrush>
+					<SolidColorBrush x:Key="SurfaceBrush">#FAFAFB</SolidColorBrush>
+					<SolidColorBrush x:Key="SurfaceEdgeBrush">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="SurfaceEdgeHoverBrush">#B9BCC4</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBackground">#FAFAFB</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBackgroundPointerOver">#FAFAFB</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBackgroundFocused">#FAFAFB</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBackgroundDisabled">#05000000</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBorderBrush">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBorderBrushPointerOver">#B9BCC4</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBorderBrushFocused">#5B58C4</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackground">#FAFAFB</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackgroundPointerOver">#FAFAFB</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackgroundPressed">#FAFAFB</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackgroundUnfocused">#FAFAFB</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackgroundDisabled">#05000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBorderBrush">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#B9BCC4</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBorderBrushPressed">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="PrimaryButtonBackground">#5B58C4</SolidColorBrush>
+					<SolidColorBrush x:Key="PrimaryButtonBackgroundPointerOver">#6461CA</SolidColorBrush>
+					<SolidColorBrush x:Key="PrimaryButtonBackgroundPressed">#504DB0</SolidColorBrush>
+					<SolidColorBrush x:Key="PrimaryButtonForeground">#FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneNeutralBrush">#64748B</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneVioletBrush">#7C3AED</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneRedBrush">#DC2626</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneBlueBrush">#2563EB</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneGreenBrush">#16A34A</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneAmberBrush">#D97706</SolidColorBrush>
+					<SolidColorBrush x:Key="ColumnBrush">#0D000000</SolidColorBrush>
+					<SolidColorBrush x:Key="CardBrush">#FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="CardEdgeBrush">#E2E8F0</SolidColorBrush>
+					<SolidColorBrush x:Key="CardEdgeHoverBrush">#B9BCC4</SolidColorBrush>
+					<SolidColorBrush x:Key="PaneBrush">#F7F7F9</SolidColorBrush>
+					<SolidColorBrush x:Key="PaneEdgeBrush">#D8DADF</SolidColorBrush>
+					<SolidColorBrush x:Key="MutedTextBrush">#6D737C</SolidColorBrush>
+					<SolidColorBrush x:Key="LabelChipBrush">#0F000000</SolidColorBrush>
+					<SolidColorBrush x:Key="DropHighlightBrush">#223B82F6</SolidColorBrush>
+					<SolidColorBrush x:Key="ErrorBrush">#22DC2626</SolidColorBrush>
+					<SolidColorBrush x:Key="CodeBrush">#0F000000</SolidColorBrush>
+					<SolidColorBrush x:Key="AccentBrush">#5B58C4</SolidColorBrush>
+				</ResourceDictionary>
+				<ResourceDictionary x:Key="Dark">
+					<SolidColorBrush x:Key="MenuFlyoutPresenterBackground">#121214</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="ToolTipBackground">#121214</SolidColorBrush>
+					<SolidColorBrush x:Key="ToolTipBorderBrush">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver">#1FFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed">#2EFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground">#8CFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver">#8CFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed">#8CFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="MenuSeparatorBrush">#33FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="CaptionButtonBackground">#1FFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="CaptionButtonBorderBrush">#2EFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBackground">#14FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBackgroundPointerOver">#24FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBackgroundPressed">#33FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBackgroundDisabled">#0AFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBorderBrush">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBorderBrushPointerOver">#55555A</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBorderBrushPressed">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonBorderBrushDisabled">#26262A</SolidColorBrush>
+					<SolidColorBrush x:Key="ButtonForegroundDisabled">#59FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ToggleButtonBackground">#14FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver">#24FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ToggleButtonBackgroundPressed">#33FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="SurfaceBrush">#0D0D0F</SolidColorBrush>
+					<SolidColorBrush x:Key="SurfaceEdgeBrush">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="SurfaceEdgeHoverBrush">#55555A</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBackground">#0D0D0F</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBackgroundPointerOver">#0D0D0F</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBackgroundFocused">#0D0D0F</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBackgroundDisabled">#0AFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBorderBrush">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBorderBrushPointerOver">#55555A</SolidColorBrush>
+					<SolidColorBrush x:Key="TextControlBorderBrushFocused">#5B58C4</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackground">#0D0D0F</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackgroundPointerOver">#0D0D0F</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackgroundPressed">#0D0D0F</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackgroundUnfocused">#0D0D0F</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBackgroundDisabled">#0AFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBorderBrush">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver">#55555A</SolidColorBrush>
+					<SolidColorBrush x:Key="ComboBoxBorderBrushPressed">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="PrimaryButtonBackground">#5B58C4</SolidColorBrush>
+					<SolidColorBrush x:Key="PrimaryButtonBackgroundPointerOver">#6461CA</SolidColorBrush>
+					<SolidColorBrush x:Key="PrimaryButtonBackgroundPressed">#504DB0</SolidColorBrush>
+					<SolidColorBrush x:Key="PrimaryButtonForeground">#FFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneNeutralBrush">#94A3B8</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneVioletBrush">#8B5CF6</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneRedBrush">#EF4444</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneBlueBrush">#3B82F6</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneGreenBrush">#22C55E</SolidColorBrush>
+					<SolidColorBrush x:Key="ToneAmberBrush">#F59E0B</SolidColorBrush>
+					<SolidColorBrush x:Key="ColumnBrush">#0FFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="CardBrush">#1C1C20</SolidColorBrush>
+					<SolidColorBrush x:Key="CardEdgeBrush">#2A2A30</SolidColorBrush>
+					<SolidColorBrush x:Key="CardEdgeHoverBrush">#55555A</SolidColorBrush>
+					<SolidColorBrush x:Key="PaneBrush">#141416</SolidColorBrush>
+					<SolidColorBrush x:Key="PaneEdgeBrush">#3C3C40</SolidColorBrush>
+					<SolidColorBrush x:Key="MutedTextBrush">#9AA0A8</SolidColorBrush>
+					<SolidColorBrush x:Key="LabelChipBrush">#1FFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="DropHighlightBrush">#333B82F6</SolidColorBrush>
+					<SolidColorBrush x:Key="ErrorBrush">#33EF4444</SolidColorBrush>
+					<SolidColorBrush x:Key="CodeBrush">#1AFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="AccentBrush">#7D7AE0</SolidColorBrush>
+				</ResourceDictionary>
+			</ResourceDictionary.ThemeDictionaries>
+			<Thickness x:Key="MenuFlyoutItemThemePadding">10,5,10,6</Thickness>
+			<x:Double x:Key="MenuFlyoutThemeMinHeight">28</x:Double>
+			<Thickness x:Key="ButtonPadding">14,5,14,6</Thickness>
+			<Thickness x:Key="ListBoxItemPadding">10,6,10,7</Thickness>
+			<Thickness x:Key="TextControlBorderThemeThicknessFocused">1,1,1,1</Thickness>
+		</ResourceDictionary>
+	</Application.Resources>
+
+	<Application.Styles>
+		<FluentTheme />
+		<StyleInclude Source="/Markdown/Markdown.axaml" />
+		<Style Selector=":is(Window)">
+			<Setter Property="Icon" Value="/Assets/taskix.ico" />
+			<Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource SystemRegionBrush}" />
+			<Setter Property="Background">
+				<MultiBinding Converter="{x:Static views:WindowAppearance.Background}">
+					<Binding Path="TransparencyBackgroundFallback" RelativeSource="{RelativeSource Self}" />
+					<Binding Path="ActualTransparencyLevel" RelativeSource="{RelativeSource Self}" />
+				</MultiBinding>
+			</Setter>
+		</Style>
+		<Style Selector="Panel#PART_TitleTextPanel > TextBlock">
+			<Setter Property="IsVisible" Value="False" />
+		</Style>
+		<Style Selector="Button[IsDefault=True] /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource PrimaryButtonBackground}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonBackground}" />
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryButtonForeground}" />
+		</Style>
+		<Style Selector="Button[IsDefault=True]:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource PrimaryButtonBackgroundPointerOver}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonBackgroundPointerOver}" />
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryButtonForeground}" />
+		</Style>
+		<Style Selector="Button[IsDefault=True]:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource PrimaryButtonBackgroundPressed}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PrimaryButtonBackgroundPressed}" />
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryButtonForeground}" />
+		</Style>
+		<Style Selector="Button.flat">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="Padding" Value="6" />
+		</Style>
+		<Style Selector="TextBlock.muted">
+			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+		</Style>
+		<Style Selector="TextBlock.caption">
+			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+			<Setter Property="FontSize" Value="12" />
+		</Style>
+		<Style Selector="TextBlock.section">
+			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Margin" Value="0,0,0,6" />
+		</Style>
+		<Style Selector="Separator">
+			<Setter Property="Background" Value="{DynamicResource MenuSeparatorBrush}" />
+		</Style>
+	</Application.Styles>
+</Application>

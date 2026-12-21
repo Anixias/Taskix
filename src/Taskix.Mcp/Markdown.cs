@@ -86,7 +86,7 @@ internal static class Markdown
 		var timeline = detail.Entries.Select(entry => (At: entry.CreatedAt, Order: 0L, Text: EntryBlock(entry)))
 			.Concat(detail.History
 				.Where(activity => activity.Kind != ActivityKind.EntryAdded)
-				.Select(activity => (activity.At, Order: activity.Seq, Text: $"- {Timestamps.Display(activity.At)} {activity.Actor} {Describe(activity)}")))
+				.Select(activity => (activity.At, Order: activity.Seq, Text: $"- {Timestamps.Display(activity.At)} {activity.Actor} {ActivityText.Describe(activity, withinTask: true)}")))
 			.OrderBy(item => item.At)
 			.ThenBy(item => item.Order)
 			.Select(item => item.Text);
@@ -121,7 +121,7 @@ internal static class Markdown
 			return "No changes.";
 		var builder = new StringBuilder();
 		foreach (var item in activity)
-			builder.AppendLine($"- #{item.Seq} {Timestamps.Display(item.At)} {item.Actor} {Describe(item)}");
+			builder.AppendLine($"- #{item.Seq} {Timestamps.Display(item.At)} {item.Actor} {ActivityText.Describe(item)}");
 		return builder.ToString();
 	}
 
@@ -177,39 +177,6 @@ internal static class Markdown
 			builder.AppendLine($"**Retracted {Timestamps.Display(retractedAt)}:** {entry.RetractedReason}");
 		builder.AppendLine(entry.Body);
 		return builder.ToString();
-	}
-
-	private static string Describe(ActivityItem item)
-	{
-		var subject = item.TaskRef ?? "project";
-		var entry = item.EntryId is { } id ? Refs.Entry(id) : "";
-		return item.Kind switch
-		{
-			ActivityKind.ProjectCreated => $"created project {item.ProjectKey}: {item.NewValue}",
-			ActivityKind.ProjectChanged => $"{item.ProjectKey} {Change(item)}",
-			ActivityKind.TaskCreated => $"created {subject}: {item.NewValue}",
-			ActivityKind.TaskChanged => $"{subject} {Change(item)}",
-			ActivityKind.Claimed => item.OldValue is null ? $"claimed {subject}" : $"claimed {subject} from {item.OldValue}",
-			ActivityKind.Released => item.OldValue == item.Actor ? $"released {subject}" : $"released {subject} (held by {item.OldValue})",
-			ActivityKind.EntryAdded => $"added {item.NewValue} {entry} on {subject}",
-			ActivityKind.EntryRetracted => $"retracted {entry} on {subject}: {item.NewValue}",
-			ActivityKind.Linked => $"linked {subject} {item.Field} {item.NewValue}",
-			ActivityKind.Unlinked => $"unlinked {subject} {item.Field} {item.OldValue}",
-			_ => item.Kind.ToString()
-		};
-	}
-
-	private static string Change(ActivityItem item)
-	{
-		if (item.Field == "path")
-			return item.OldValue is null ? $"added folder {item.NewValue}" : $"removed folder {item.OldValue}";
-		if (item.Field == "description")
-			return "changed description";
-		if (string.IsNullOrEmpty(item.OldValue))
-			return $"set {item.Field} to {item.NewValue}";
-		if (string.IsNullOrEmpty(item.NewValue))
-			return $"cleared {item.Field} (was {item.OldValue})";
-		return $"changed {item.Field}: {item.OldValue} → {item.NewValue}";
 	}
 
 	private static string Excerpt(string text)
