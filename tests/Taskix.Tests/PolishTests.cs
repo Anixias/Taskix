@@ -69,7 +69,7 @@ public sealed class PolishTests : IDisposable
 	});
 
 	[Fact]
-	public void ClosedColumnsShowTheNewestTwentyUntilExpanded()
+	public void LongColumnsShowTwentyCardsUntilExpanded()
 	{
 		var clock = new ManualClock();
 		var taskix = new TaskixService(new Database(_home.DatabasePath), clock);
@@ -85,7 +85,7 @@ public sealed class PolishTests : IDisposable
 		var main = new MainViewModel(taskix);
 		var done = main.Board.Cells.Single(column => column.Status == Status.Done);
 
-		Assert.Equal((25, 20, "Show all (25)"), (done.Count, done.Cards.Count, done.ToggleText));
+		Assert.Equal((25, 20, "5 more"), (done.Count, done.Cards.Count, done.ToggleText));
 		Assert.Equal(["TSK-3", "TSK-25", "TSK-24"], done.Cards.Take(3).Select(card => card.Task.Ref));
 
 		done.ToggleAllCommand.Execute(null);

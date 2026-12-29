@@ -15,6 +15,8 @@ public sealed class AppState
 
 	public List<string> CollapsedColumns { get; set; } = [];
 
+	public List<LaneKey> CollapsedLanes { get; set; } = [];
+	
 	public static string DefaultPath => Path.Combine(TaskixPaths.Home, "app.json");
 
 	public static AppState Load(string path)
@@ -42,6 +44,8 @@ public sealed class AppState
 		}
 	}
 }
+
+public readonly record struct LaneKey(long ProjectId, long? RegionId);
 
 [JsonConverter(typeof(JsonStringEnumConverter<WindowMode>))]
 public enum WindowMode

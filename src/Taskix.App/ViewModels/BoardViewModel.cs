@@ -8,17 +8,24 @@ namespace Taskix.App.ViewModels;
 
 public sealed partial class BoardViewModel : ObservableObject
 {
+	public const int CellLimitWithRegions = 5;
+	public const int CellLimitWithoutRegions = 20;
+	
 	private readonly MainViewModel _main;
 	private readonly TaskixService _taskix;
+	private readonly HashSet<LaneKey> _collapsedLanes;
 	private string? projectKey;
+	private long projectId;
 	private string? selectedRef;
+	private string? movedRef;
 	private IReadOnlyList<TaskItem> tasks = [];
 	private IReadOnlyList<Region> regions = [];
 
-	public BoardViewModel(MainViewModel main, TaskixService taskix)
+	public BoardViewModel(MainViewModel main, TaskixService taskix, IEnumerable<LaneKey> collapsedLanes)
 	{
 		_main = main;
 		_taskix = taskix;
+		_collapsedLanes = [.. collapsedLanes];
 		Filter = "";
 		NewRegionName = "";
 		NewRegionDescription = "";
@@ -30,8 +37,18 @@ public sealed partial class BoardViewModel : ObservableObject
 
 	public IEnumerable<ColumnViewModel> Cells => Lanes.SelectMany(lane => lane.Columns);
 
+	public IReadOnlyCollection<LaneKey> CollapsedLanes => _collapsedLanes;
+	
 	public string ProjectKey => projectKey ?? "";
 
+	public int CellLimit { get; private set; }
+	
+	[ObservableProperty]
+	public partial bool HasRegions { get; private set; }
+	
+	[ObservableProperty]
+	public partial bool IsAllCollapsed { get; private set; }
+	
 	[ObservableProperty]
 	public partial string Filter { get; set; }
 
@@ -47,6 +64,8 @@ public sealed partial class BoardViewModel : ObservableObject
 	public void Load(string? key)
 	{
 		projectKey = key;
+		projectId = key is null ? 0 : _taskix.GetProject(key).Id;
+		movedRef = null;
 		Reload();
 	}
 
@@ -54,6 +73,7 @@ public sealed partial class BoardViewModel : ObservableObject
 	{
 		tasks = projectKey is null ? [] : _taskix.ListTasks(projectKey, new TaskQuery { IncludeClosed = true, Limit = int.MaxValue });
 		regions = projectKey is null ? [] : _taskix.ListRegions(projectKey);
+		_collapsedLanes.RemoveWhere(IsDeleted);
 		Apply(Filter);
 	}
 
@@ -61,7 +81,23 @@ public sealed partial class BoardViewModel : ObservableObject
 	{
 		selectedRef = taskRef;
 		foreach (var cell in Cells)
-			cell.Select(taskRef);
+			cell.Refresh();
+	}
+	
+	public bool IsSelected(TaskItem task) => task.Ref == selectedRef;
+	
+	public void KeepShown(string taskRef) => movedRef = taskRef;
+	
+	public bool IsKeptShown(TaskItem task) => IsSelected(task) || task.Ref == movedRef;
+	
+	public void SetCollapsed(LaneKey lane, bool isCollapsed)
+	{
+		if (isCollapsed)
+			_collapsedLanes.Add(lane);
+		else
+			_collapsedLanes.Remove(lane);
+		
+		UpdateIsAllCollapsed();
 	}
 
 	public bool Write(Action<TaskixService> action, Action<string> onError) => _main.Write(action, onError);
@@ -89,8 +125,24 @@ public sealed partial class BoardViewModel : ObservableObject
 		return true;
 	}
 
+	[RelayCommand]
+	private void ToggleAllLanes()
+	{
+		var isCollapsed = !IsAllCollapsed;
+		foreach (var lane in Lanes)
+			lane.IsCollapsed = isCollapsed;
+	}
+	
 	partial void OnFilterChanged(string value) => Apply(value);
 
+	private bool IsDeleted(LaneKey lane)
+	{
+		if (lane.ProjectId != projectId || lane.RegionId is null)
+			return false;
+		
+		return regions.All(region => region.Id != lane.RegionId);
+	}
+	
 	private void Apply(string filter)
 	{
 		var terms = filter.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -100,18 +152,44 @@ public sealed partial class BoardViewModel : ObservableObject
 		if (regions.Count == 0 || tasks.Any(task => task.Region is null))
 			lanes.Add((null, unassigned));
 		lanes.AddRange(regions.Select(region => ((Region?)region, visible.Where(task => task.Region == region.Name).ToList())));
+		HasRegions = regions.Count > 0;
+		CellLimit = GetCellLimit(terms.Length > 0);
+		var hidesEmptyLanes = HasRegions && terms.Length > 0;
 		CollectionSync.Sync(
 			Lanes,
 			lanes,
-			(lane, source) => lane.RegionId == source.Region?.Id,
-			_ => new LaneViewModel(this, States),
+			(lane, source) => lane.Key == GetKey(source.Region),
+			source => CreateLane(source.Region),
 			(lane, _) => lane);
 		for (var i = 0; i < lanes.Count; i++)
-			Lanes[i].Show(lanes[i].Region, regions.Count > 0, lanes[i].Tasks, selectedRef, terms.Length > 0);
+		{
+			Lanes[i].Show(lanes[i].Region, HasRegions, lanes[i].Tasks);
+			Lanes[i].IsVisible = !hidesEmptyLanes || lanes[i].Tasks.Count > 0;
+		}
+		
+		UpdateIsAllCollapsed();
 		foreach (var state in States)
 			state.Total = lanes.Sum(lane => lane.Tasks.Count(task => task.Status == state.Status));
 	}
 
+	private int GetCellLimit(bool isFiltering)
+	{
+		if (isFiltering)
+			return int.MaxValue;
+		
+		return HasRegions ? CellLimitWithRegions : CellLimitWithoutRegions;
+	}
+	
+	private LaneViewModel CreateLane(Region? region)
+	{
+		var key = GetKey(region);
+		return new LaneViewModel(this, key, _collapsedLanes.Contains(key));
+	}
+	
+	private LaneKey GetKey(Region? region) => new(projectId, region?.Id);
+	
+	private void UpdateIsAllCollapsed() => IsAllCollapsed = Lanes.All(static lane => lane.IsCollapsed);
+	
 	private static bool Matches(TaskItem task, string term) =>
 		task.Ref.Contains(term, StringComparison.OrdinalIgnoreCase) ||
 		task.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
@@ -130,9 +208,11 @@ public sealed partial class ColumnState(Status status) : ObservableObject
 	public partial int Total { get; set; }
 
 	[ObservableProperty]
-	[NotifyPropertyChangedFor(nameof(Kind))]
+	[NotifyPropertyChangedFor(nameof(Kind), nameof(Tip))]
 	public partial bool IsCollapsed { get; set; }
 
+	public string Tip => IsCollapsed ? DisplayNames.Of(Status) : "Collapse";
+	
 	public ColumnKind Kind
 	{
 		get
@@ -142,16 +222,22 @@ public sealed partial class ColumnState(Status status) : ObservableObject
 			return Total == 0 ? ColumnKind.Empty : ColumnKind.Cards;
 		}
 	}
+	
+	[RelayCommand]
+	private void ToggleCollapsed() => IsCollapsed = !IsCollapsed;
 }
 
 public sealed partial class LaneViewModel : ObservableObject
 {
 	private readonly BoardViewModel _board;
 
-	public LaneViewModel(BoardViewModel board, IReadOnlyList<ColumnState> states)
+	public LaneViewModel(BoardViewModel board, LaneKey key, bool isCollapsed)
 	{
 		_board = board;
-		Columns = [.. states.Select(state => new ColumnViewModel(this, state))];
+		Key = key;
+		IsCollapsed = isCollapsed;
+		IsVisible = true;
+		Columns = [.. board.States.Select(state => new ColumnViewModel(board, this, state))];
 		Name = "";
 		Description = "";
 		EditName = "";
@@ -161,9 +247,9 @@ public sealed partial class LaneViewModel : ObservableObject
 
 	public IReadOnlyList<ColumnViewModel> Columns { get; }
 
-	public long? RegionId { get; private set; }
+	public LaneKey Key { get; }
 
-	public bool IsRegion => RegionId is not null;
+	public bool IsRegion => Key.RegionId is not null;
 
 	[ObservableProperty]
 	public partial string Name { get; set; }
@@ -172,13 +258,17 @@ public sealed partial class LaneViewModel : ObservableObject
 	public partial string Description { get; set; }
 
 	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ShowsCells))]
 	public partial bool ShowsHeader { get; set; }
 
 	[ObservableProperty]
-	public partial int Count { get; set; }
+	[NotifyPropertyChangedFor(nameof(ShowsCells))]
+	public partial bool IsCollapsed { get; set; }
+	
+	public bool ShowsCells => !ShowsHeader || !IsCollapsed;
 
 	[ObservableProperty]
-	public partial bool IsCollapsed { get; set; }
+	public partial bool IsVisible { get; set; }
 
 	[ObservableProperty]
 	public partial string EditName { get; set; }
@@ -194,16 +284,14 @@ public sealed partial class LaneViewModel : ObservableObject
 
 	public string? RegionName => IsRegion ? Name : null;
 
-	public void Show(Region? region, bool hasRegions, IReadOnlyList<TaskItem> tasks, string? selectedRef, bool filtering)
+	public void Show(Region? region, bool hasRegions, IReadOnlyList<TaskItem> tasks)
 	{
-		RegionId = region?.Id;
 		Name = region?.Name ?? "Unassigned";
 		Description = region?.Description ?? "";
 		ShowsHeader = hasRegions;
-		Count = tasks.Count;
 		var byStatus = tasks.ToLookup(task => task.Status);
 		foreach (var column in Columns)
-			column.Show([.. byStatus[column.Status]], selectedRef, filtering);
+			column.Show([.. byStatus[column.Status]]);
 	}
 
 	public void StartEditing()
@@ -216,6 +304,8 @@ public sealed partial class LaneViewModel : ObservableObject
 	[RelayCommand]
 	private void ToggleCollapsed() => IsCollapsed = !IsCollapsed;
 
+	partial void OnIsCollapsedChanged(bool value) => _board.SetCollapsed(Key, value);
+	
 	[RelayCommand]
 	private void CreateTask()
 	{
@@ -255,67 +345,42 @@ public sealed partial class LaneViewModel : ObservableObject
 
 public sealed partial class ColumnViewModel : ObservableObject
 {
-	public const int ClosedLimit = 20;
-
-	private readonly ColumnState _state;
+	private readonly BoardViewModel _board;
 	private IReadOnlyList<TaskItem> matches = [];
-	private string? selectedRef;
-	private bool filtering;
-
-	public ColumnViewModel(LaneViewModel lane, ColumnState state)
-	{
-		Lane = lane;
-		_state = state;
-		state.PropertyChanged += (_, e) =>
-		{
-			if (e.PropertyName is nameof(ColumnState.IsCollapsed) or nameof(ColumnState.Kind))
-				OnPropertyChanged(e.PropertyName);
-		};
-	}
+	private bool showsAll;
 
 	public LaneViewModel Lane { get; }
 
-	public Status Status => _state.Status;
+	public ColumnState State { get; }
 
-	public bool IsClosed => Status is Status.Done or Status.Dropped;
+	public Status Status => State.Status;
 
 	public ObservableCollection<CardViewModel> Cards { get; } = [];
 
 	[ObservableProperty]
-	public partial int Count { get; set; }
+	public partial int Count { get; private set; }
 
 	[ObservableProperty]
-	public partial bool ShowsAll { get; set; }
+	public partial string? ToggleText { get; private set; }
 
-	[ObservableProperty]
-	public partial string? ToggleText { get; set; }
-
-	public bool IsCollapsed => _state.IsCollapsed;
-
-	public ColumnKind Kind => _state.Kind;
-
-	public void Show(IReadOnlyList<TaskItem> tasks, string? taskRef, bool isFiltering)
+	public ColumnViewModel(BoardViewModel board, LaneViewModel lane, ColumnState state)
 	{
-		matches = IsClosed ? [.. tasks.OrderByDescending(task => task.UpdatedAt)] : tasks;
-		selectedRef = taskRef;
-		filtering = isFiltering;
+		_board = board;
+		Lane = lane;
+		State = state;
+	}
+
+	public void Show(IReadOnlyList<TaskItem> tasks)
+	{
+		var isClosed = Status is Status.Done or Status.Dropped;
+		matches = isClosed ? [.. tasks.OrderByDescending(static task => task.UpdatedAt)] : tasks;
+		Count = tasks.Count;
 		Refresh();
 	}
 
-	[RelayCommand]
-	private void ToggleCollapsed() => _state.IsCollapsed = !_state.IsCollapsed;
-
-	[RelayCommand]
-	private void ToggleAll()
+	public void Refresh()
 	{
-		ShowsAll = !ShowsAll;
-		Refresh();
-	}
-
-	private void Refresh()
-	{
-		var capped = IsClosed && !filtering && matches.Count > ClosedLimit;
-		var shown = capped && !ShowsAll ? matches.Take(ClosedLimit).ToList() : matches;
+		var shown = matches.Where((task, index) => showsAll || index < _board.CellLimit || _board.IsKeptShown(task)).ToList();
 		CollectionSync.Sync(
 			Cards,
 			shown,
@@ -326,15 +391,26 @@ public sealed partial class ColumnViewModel : ObservableObject
 				card.Task = task;
 				return card;
 			});
-		Select(selectedRef);
-		Count = matches.Count;
-		ToggleText = capped ? ShowsAll ? "Show fewer" : $"Show all ({matches.Count})" : null;
+		
+		foreach (var card in Cards)
+			card.IsSelected = _board.IsSelected(card.Task);
+		
+		ToggleText = GetToggleText();
 	}
 
-	public void Select(string? taskRef)
+	private string? GetToggleText()
 	{
-		foreach (var card in Cards)
-			card.IsSelected = card.Task.Ref == taskRef;
+		if (Count > Cards.Count)
+			return $"{Count - Cards.Count} more";
+		
+		return showsAll && Count > _board.CellLimit ? "Show fewer" : null;
+	}
+	
+	[RelayCommand]
+	private void ToggleAll()
+	{
+		showsAll = !showsAll;
+		Refresh();
 	}
 }
 

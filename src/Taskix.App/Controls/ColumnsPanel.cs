@@ -17,9 +17,10 @@ public sealed class ColumnsPanel : Panel
 
 	public static readonly StyledProperty<double> SpacingProperty = AvaloniaProperty.Register<ColumnsPanel, double>(nameof(Spacing), 10);
 
-	private static readonly (double Min, double Max) _cardsWidth = (220, 340);
-	private static readonly (double Min, double Max) _emptyWidth = (140, 170);
-	private const double CollapsedWidth = 40;
+	private const double MinCardsWidth = 220.0;
+	private const double MaxCardsWidth = 340.0;
+	private const double EmptyWidth = 140.0;
+	private const double CollapsedWidth = 56.0;
 
 	private readonly List<double> _widths = [];
 	private ScrollViewer? viewer;
@@ -54,29 +55,44 @@ public sealed class ColumnsPanel : Panel
 
 	protected override Size MeasureOverride(Size availableSize)
 	{
-		var width = double.IsInfinity(availableSize.Width) ? viewer?.Viewport.Width ?? 0 : availableSize.Width;
-		var kinds = Children.Select(GetKind).ToList();
-		var collapsed = kinds.Count(kind => kind == ColumnKind.Collapsed);
-		var weight = kinds.Sum(kind => kind == ColumnKind.Cards ? 2 : kind == ColumnKind.Empty ? 1 : 0);
-		var unit = weight == 0 ? 0 : (width - Spacing * Math.Max(0, kinds.Count - 1) - collapsed * CollapsedWidth) / weight;
-		_widths.Clear();
-		_widths.AddRange(kinds.Select(kind => kind switch
-		{
-			ColumnKind.Cards => Math.Floor(Math.Clamp(2 * unit, _cardsWidth.Min, _cardsWidth.Max)),
-			ColumnKind.Empty => Math.Floor(Math.Clamp(unit, _emptyWidth.Min, _emptyWidth.Max)),
-			_ => CollapsedWidth
-		}));
-
+		var width = double.IsInfinity(availableSize.Width) ? viewer?.Viewport.Width ?? 0.0 : availableSize.Width;
+		var gaps = Spacing * Math.Max(0, Children.Count - 1);
+		var cardsWidth = GetCardsWidth(width - gaps);
 		var height = 0.0;
-		for (var i = 0; i < Children.Count; i++)
+		_widths.Clear();
+		foreach (var child in Children)
 		{
-			Children[i].Measure(new Size(_widths[i], availableSize.Height));
-			height = Math.Max(height, Children[i].DesiredSize.Height);
+			var childWidth = GetWidth(GetKind(child), cardsWidth);
+			_widths.Add(childWidth);
+			child.Measure(new Size(childWidth, availableSize.Height));
+			height = Math.Max(height, child.DesiredSize.Height);
 		}
 
-		return new Size(_widths.Sum() + Spacing * Math.Max(0, Children.Count - 1), double.IsInfinity(availableSize.Height) ? height : availableSize.Height);
+		return new Size(_widths.Sum() + gaps, double.IsInfinity(availableSize.Height) ? height : availableSize.Height);
+	}
+	
+	private double GetCardsWidth(double width)
+	{
+		var count = 0;
+		foreach (var child in Children)
+		{
+			var kind = GetKind(child);
+			if (kind == ColumnKind.Cards)
+				count++;
+			else
+				width -= GetWidth(kind, 0.0);
+		}
+
+		return Math.Floor(Math.Clamp(width / Math.Max(1, count), MinCardsWidth, MaxCardsWidth));
 	}
 
+	private static double GetWidth(ColumnKind kind, double cardsWidth) => kind switch
+	{
+		ColumnKind.Cards => cardsWidth,
+		ColumnKind.Empty => EmptyWidth,
+		_ => CollapsedWidth
+	};
+	
 	protected override Size ArrangeOverride(Size finalSize)
 	{
 		var x = 0.0;

@@ -7,57 +7,288 @@
              x:Class="Taskix.App.Views.BoardView"
              x:DataType="vm:MainViewModel">
 	<UserControl.Styles>
+		<Style Selector="ItemsControl.states > ContentPresenter" x:DataType="vm:ColumnState">
+			<Setter Property="controls:ColumnsPanel.Kind" Value="{Binding Kind}" />
+		</Style>
+		<Style Selector="ItemsControl.cells > ContentPresenter" x:DataType="vm:ColumnViewModel">
+			<Setter Property="controls:ColumnsPanel.Kind" Value="{Binding State.Kind}" />
+		</Style>
+		<Style Selector="Button.header">
+			<Setter Property="Height" Value="34" />
+			<Setter Property="Padding" Value="10,0,2,0" />
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+			<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+		</Style>
+		<Style Selector="Button.header.unused">
+			<Setter Property="Opacity" Value="0.55" />
+		</Style>
+		<Style Selector="Button.header controls|Octicon.collapse">
+			<Setter Property="Opacity" Value="0" />
+		</Style>
+		<Style Selector="Button.header:pointerover controls|Octicon.collapse">
+			<Setter Property="Opacity" Value="1" />
+		</Style>
+		<Style Selector="Border.lane">
+			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}" />
+			<Setter Property="BorderThickness" Value="0,0,0,1" />
+		</Style>
+		<Style Selector="Border.lane.plain">
+			<Setter Property="Padding" Value="0,10,0,0" />
+		</Style>
+		<Style Selector="ItemsControl#Lanes > ContentPresenter:nth-last-child(1) Border.lane">
+			<Setter Property="BorderThickness" Value="0" />
+		</Style>
+		<Style Selector="Grid.laneHeader Button.laneAction">
+			<Setter Property="Opacity" Value="0" />
+		</Style>
+		<Style Selector="Grid.laneHeader:pointerover Button.laneAction, Grid.laneHeader:focus-within Button.laneAction, Grid.laneHeader Button.laneAction:flyout-open">
+			<Setter Property="Opacity" Value="1" />
+		</Style>
 		<Style Selector="Border.column">
 			<Setter Property="Background" Value="{DynamicResource ColumnBrush}" />
 			<Setter Property="CornerRadius" Value="8" />
-			<Setter Property="BorderThickness" Value="1" />
-			<Setter Property="BorderBrush" Value="Transparent" />
+			<Setter Property="Padding" Value="6,6,6,0" />
+			<Setter Property="MinHeight" Value="40" />
 		</Style>
 		<Style Selector="Border.column.dropTarget">
 			<Setter Property="Background" Value="{DynamicResource DropHighlightBrush}" />
-			<Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+		</Style>
+		<Style Selector="Button.cellAction">
+			<Setter Property="Height" Value="28" />
+			<Setter Property="Padding" Value="0" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="CornerRadius" Value="6" />
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+			<Setter Property="HorizontalAlignment" Value="Stretch" />
+			<Setter Property="VerticalAlignment" Value="Top" />
+			<Setter Property="HorizontalContentAlignment" Value="Center" />
+			<Setter Property="VerticalContentAlignment" Value="Center" />
+		</Style>
+		<Style Selector="Button.more">
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="7" />
+			<Setter Property="Margin" Value="0,0,0,6" />
+			<Setter Property="Cursor" Value="Hand" />
+		</Style>
+		<Style Selector="Button.more /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderBrush" Value="{DynamicResource PaneEdgeBrush}" />
+			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+		</Style>
+		<Style Selector="Button.more:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource CardBrush}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeHoverBrush}" />
+			<Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
 		</Style>
 		<Style Selector="Border.card">
 			<Setter Property="Background" Value="{DynamicResource CardBrush}" />
 			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}" />
 			<Setter Property="BorderThickness" Value="1" />
-			<Setter Property="CornerRadius" Value="6" />
-			<Setter Property="Padding" Value="10,8" />
+			<Setter Property="CornerRadius" Value="7" />
+			<Setter Property="Padding" Value="10,8,10,7" />
 			<Setter Property="Margin" Value="0,0,0,6" />
 			<Setter Property="Cursor" Value="Hand" />
 		</Style>
 		<Style Selector="Border.card:pointerover">
 			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeHoverBrush}" />
 		</Style>
+		<Style Selector="Border.card.selected">
+			<Setter Property="Background" Value="{DynamicResource SelectedItemBrush}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+		</Style>
 		<Style Selector="HyperlinkButton.cardAction">
-			<Setter Property="Padding" Value="5" />
-			<Setter Property="Margin" Value="0,-5,4,-5" />
+			<Setter Property="Padding" Value="4" />
+			<Setter Property="Margin" Value="4,-4,-4,-4" />
 			<Setter Property="MinHeight" Value="0" />
-			<Setter Property="CornerRadius" Value="5" />
 			<Setter Property="Cursor" Value="Hand" />
 			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-			<Setter Property="Background" Value="{DynamicResource LabelChipBrush}" />
 		</Style>
 		<Style Selector="HyperlinkButton.cardAction /template/ ContentPresenter#PART_ContentPresenter">
-			<Setter Property="Background" Value="{TemplateBinding Background}" />
+			<Setter Property="Background" Value="Transparent" />
 			<Setter Property="Foreground" Value="{TemplateBinding Foreground}" />
-			<Setter Property="CornerRadius" Value="{TemplateBinding CornerRadius}" />
 		</Style>
 		<Style Selector="HyperlinkButton.cardAction:pointerover">
 			<Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-			<Setter Property="Background" Value="{DynamicResource SelectedItemBrush}" />
-		</Style>
-		<Style Selector="ItemsControl.cells > ContentPresenter" x:DataType="vm:ColumnViewModel">
-			<Setter Property="controls:ColumnsPanel.Kind" Value="{Binding Kind}" />
-		</Style>
-		<Style Selector="Border.card.selected">
-			<Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
 		</Style>
 	</UserControl.Styles>
 
-	<DockPanel>
-		<ScrollViewer x:Name="BoardScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="12,4,12,12">
-			<ItemsControl x:Name="Lanes" ItemsSource="{Binding Board.Lanes}" MinHeight="{Binding #BoardScroll.Viewport.Height}">
+	<UserControl.DataTemplates>
+		<DataTemplate x:DataType="vm:ColumnState">
+			<Button Classes="flat header" Classes.unused="{Binding !Total}" Command="{Binding ToggleCollapsedCommand}"
+			        ToolTip.Tip="{Binding Tip}">
+				<Panel>
+					<Grid ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding !IsCollapsed}">
+						<controls:Octicon Kind="{Binding Status, Converter={x:Static app:Glyphs.StatusKind}}"
+						                  Tone="{Binding Status, Converter={x:Static app:Glyphs.StatusTone}}" Margin="0,0,8,0" />
+						<TextBlock Grid.Column="1" Text="{Binding Status, Converter={x:Static app:Glyphs.Label}}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
+						<TextBlock Grid.Column="2" Text="{Binding Total}" Classes="muted" VerticalAlignment="Center" />
+						<controls:Octicon Grid.Column="2" Classes="collapse" Kind="chevron-left" Width="12" Height="12" HorizontalAlignment="Right"
+						                  Foreground="{DynamicResource MutedTextBrush}" />
+					</Grid>
+					<StackPanel Orientation="Horizontal" Spacing="5" Margin="-10,0,-2,0" HorizontalAlignment="Center" IsVisible="{Binding IsCollapsed}">
+						<controls:Octicon Kind="{Binding Status, Converter={x:Static app:Glyphs.StatusKind}}"
+						                  Tone="{Binding Status, Converter={x:Static app:Glyphs.StatusTone}}" />
+						<TextBlock Text="{Binding Total}" Classes="caption" VerticalAlignment="Center" />
+					</StackPanel>
+				</Panel>
+			</Button>
+		</DataTemplate>
+
+		<DataTemplate x:DataType="vm:LaneViewModel">
+			<Border Classes="lane" Classes.plain="{Binding !ShowsHeader}" IsVisible="{Binding IsVisible}">
+				<DockPanel>
+					<Grid Classes="laneHeader" DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto,Auto" Height="38" Background="Transparent"
+					      Width="{Binding #BoardScroll.Viewport.Width}" HorizontalAlignment="Left" IsVisible="{Binding ShowsHeader}">
+						<Grid.RenderTransform>
+							<TranslateTransform X="{Binding #BoardScroll.Offset.X}" />
+						</Grid.RenderTransform>
+						<Button Classes="flat" Padding="6,5,8,5" VerticalAlignment="Center" Command="{Binding ToggleCollapsedCommand}">
+							<StackPanel Orientation="Horizontal" Spacing="8">
+								<controls:Octicon Kind="{Binding IsCollapsed, Converter={x:Static app:Glyphs.Disclosure}}" Width="14" Height="14"
+								                  Foreground="{DynamicResource MutedTextBrush}" />
+								<TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" Background="Transparent"
+								           ToolTip.Tip="{Binding Description}" ToolTip.ServiceEnabled="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+							</StackPanel>
+						</Button>
+						<ItemsControl Grid.Column="1" ItemsSource="{Binding Columns}" Margin="8,0" VerticalAlignment="Center">
+							<ItemsControl.ItemsPanel>
+								<ItemsPanelTemplate>
+									<StackPanel Orientation="Horizontal" />
+								</ItemsPanelTemplate>
+							</ItemsControl.ItemsPanel>
+							<ItemsControl.ItemTemplate>
+								<DataTemplate x:DataType="vm:ColumnViewModel">
+									<StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,14,0" Background="Transparent"
+									            IsVisible="{Binding Count, Converter={x:Static app:Glyphs.Positive}}"
+									            ToolTip.Tip="{Binding State.Status, Converter={x:Static app:Glyphs.Label}}">
+										<controls:Octicon Kind="{Binding State.Status, Converter={x:Static app:Glyphs.StatusKind}}"
+										                  Tone="{Binding State.Status, Converter={x:Static app:Glyphs.StatusTone}}" Width="12" Height="12" />
+										<TextBlock Text="{Binding Count}" Classes="caption" VerticalAlignment="Center" />
+									</StackPanel>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+						<Button Grid.Column="2" Classes="flat laneAction" ToolTip.Tip="New task" IsVisible="{Binding IsRegion}">
+							<controls:Octicon Kind="plus" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+							<Button.Flyout>
+								<Flyout Placement="BottomEdgeAlignedRight">
+									<TextBox Width="300" Text="{Binding NewTaskTitle}" PlaceholderText="New task">
+										<TextBox.KeyBindings>
+											<KeyBinding Gesture="Enter" Command="{Binding CreateTaskCommand}" />
+										</TextBox.KeyBindings>
+									</TextBox>
+								</Flyout>
+							</Button.Flyout>
+						</Button>
+						<Button Grid.Column="3" Classes="flat laneAction" ToolTip.Tip="Edit region" IsVisible="{Binding IsRegion}" Click="EditRegionClicked">
+							<controls:Octicon Kind="kebab-horizontal" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+							<Button.Flyout>
+								<Flyout Placement="BottomEdgeAlignedRight">
+									<StackPanel Width="320" Spacing="8">
+										<TextBox Text="{Binding EditName}" PlaceholderText="Name" />
+										<TextBox Text="{Binding EditDescription}" PlaceholderText="Description" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+										<Grid ColumnDefinitions="Auto,*" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+											<controls:Octicon Kind="alert" Tone="Red" VerticalAlignment="Top" Margin="0,1,8,0" />
+											<TextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" />
+										</Grid>
+										<Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+											<Button Classes="flat" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up">
+												<controls:Octicon Kind="arrow-up" Foreground="{DynamicResource MutedTextBrush}" />
+											</Button>
+											<Button Grid.Column="1" Classes="flat" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move down">
+												<controls:Octicon Kind="arrow-down" Foreground="{DynamicResource MutedTextBrush}" />
+											</Button>
+											<Button Grid.Column="2" Classes="flat" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete region">
+												<controls:Octicon Kind="trash" Tone="Red" />
+											</Button>
+											<Button Grid.Column="4" Content="Save" IsDefault="True" Command="{Binding SaveCommand}" />
+										</Grid>
+									</StackPanel>
+								</Flyout>
+							</Button.Flyout>
+						</Button>
+					</Grid>
+					<ItemsControl Classes="cells" ItemsSource="{Binding Columns}" Margin="0,0,0,12" IsVisible="{Binding ShowsCells}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<controls:ColumnsPanel Spacing="8" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate x:DataType="vm:ColumnViewModel">
+			<Border Classes="column" DragDrop.AllowDrop="True">
+				<Panel>
+					<Button Classes="flat cellAction" Content="{Binding Count}" Command="{Binding State.ToggleCollapsedCommand}" ToolTip.Tip="Expand">
+						<Button.IsVisible>
+							<MultiBinding Converter="{x:Static BoolConverters.And}">
+								<Binding Path="State.IsCollapsed" />
+								<Binding Path="Count" Converter="{x:Static app:Glyphs.Positive}" />
+							</MultiBinding>
+						</Button.IsVisible>
+					</Button>
+					<StackPanel IsVisible="{Binding !State.IsCollapsed}">
+						<ItemsControl ItemsSource="{Binding Cards}" />
+						<Button Classes="cellAction more" Content="{Binding ToggleText}" Command="{Binding ToggleAllCommand}"
+						        IsVisible="{Binding ToggleText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					</StackPanel>
+				</Panel>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate x:DataType="vm:CardViewModel">
+			<Border Classes="card" Classes.selected="{Binding IsSelected}"
+			        PointerPressed="CardPressed" PointerMoved="CardMoved" PointerReleased="CardReleased">
+				<StackPanel Spacing="5">
+					<Grid ColumnDefinitions="*,Auto">
+						<md:MarkdownText Markdown="{Binding Task.Title}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis">
+							<ToolTip.Tip>
+								<md:MarkdownText Markdown="{Binding Task.Title}" TextWrapping="Wrap" />
+							</ToolTip.Tip>
+						</md:MarkdownText>
+						<controls:Octicon Grid.Column="1" Width="14" Height="14" Margin="8,1,0,0" VerticalAlignment="Top"
+						                  Kind="{Binding Task.Priority, Converter={x:Static app:Glyphs.PriorityKind}}"
+						                  Tone="{Binding Task.Priority, Converter={x:Static app:Glyphs.PriorityTone}}"
+						                  IsVisible="{Binding Task.Priority, Converter={x:Static app:Glyphs.HasPriorityIcon}}" />
+					</Grid>
+					<Grid ColumnDefinitions="Auto,*,Auto,Auto">
+						<TextBlock Text="{Binding Task.Ref}" Classes="caption" />
+						<TextBlock Grid.Column="1" Text="{Binding Task.Labels, Converter={x:Static app:Glyphs.JoinedLabels}}" Classes="caption"
+						           Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+						<Border Grid.Column="2" Background="Transparent" Margin="8,0,0,0" ToolTip.Tip="{Binding Task.ClaimedBy}"
+						        IsVisible="{Binding Task.ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}">
+							<controls:Octicon Width="14" Height="14" Tone="Blue" Kind="{Binding Task.ClaimedBy, Converter={x:Static app:Glyphs.ActorKind}}" />
+						</Border>
+						<HyperlinkButton Grid.Column="3" Classes="cardAction" ToolTip.Tip="Open session"
+						                 NavigateUri="{Binding Task.Session, Converter={x:Static app:Glyphs.Link}}"
+						                 IsVisible="{Binding Task.Session, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+							<controls:Octicon Kind="comment-discussion" Width="14" Height="14" />
+						</HyperlinkButton>
+					</Grid>
+				</StackPanel>
+			</Border>
+		</DataTemplate>
+	</UserControl.DataTemplates>
+
+	<ScrollViewer x:Name="BoardScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="18,0,18,0">
+		<Grid RowDefinitions="Auto,*" MinHeight="{Binding #BoardScroll.Viewport.Height}">
+			<Border ZIndex="1" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource CardEdgeBrush}" BorderThickness="0,0,0,1" Padding="0,2">
+				<Border.RenderTransform>
+					<TranslateTransform Y="{Binding #BoardScroll.Offset.Y}" />
+				</Border.RenderTransform>
+				<ItemsControl Classes="states" ItemsSource="{Binding Board.States}">
+					<ItemsControl.ItemsPanel>
+						<ItemsPanelTemplate>
+							<controls:ColumnsPanel Spacing="8" />
+						</ItemsPanelTemplate>
+					</ItemsControl.ItemsPanel>
+				</ItemsControl>
+			</Border>
+			<ItemsControl x:Name="Lanes" Grid.Row="1" ItemsSource="{Binding Board.Lanes}">
 				<ItemsControl.Styles>
 					<Style Selector="ItemsControl#Lanes > ContentPresenter">
 						<Setter Property="DockPanel.Dock" Value="Top" />
@@ -68,148 +299,7 @@
 						<DockPanel LastChildFill="True" />
 					</ItemsPanelTemplate>
 				</ItemsControl.ItemsPanel>
-				<ItemsControl.ItemTemplate>
-					<DataTemplate x:DataType="vm:LaneViewModel">
-						<DockPanel Margin="0,0,0,10">
-							<Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="0,0,0,6" IsVisible="{Binding ShowsHeader}">
-								<Button Classes="flat" Command="{Binding ToggleCollapsedCommand}" ToolTip.Tip="{Binding IsCollapsed, Converter={x:Static app:Glyphs.ExpandTip}}">
-									<controls:Octicon Kind="{Binding IsCollapsed, Converter={x:Static app:Glyphs.Disclosure}}" Width="14" Height="14"
-									                  Foreground="{DynamicResource MutedTextBrush}" />
-								</Button>
-								<TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,8,0"
-								           ToolTip.Tip="{Binding Description}" ToolTip.ServiceEnabled="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-								<TextBlock Grid.Column="2" Text="{Binding Count}" Classes="muted" VerticalAlignment="Center" />
-								<Button Grid.Column="4" Classes="flat" ToolTip.Tip="New task" IsVisible="{Binding IsRegion}">
-									<controls:Octicon Kind="plus" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
-									<Button.Flyout>
-										<Flyout Placement="BottomEdgeAlignedRight">
-											<TextBox Width="300" Text="{Binding NewTaskTitle}" PlaceholderText="New task">
-												<TextBox.KeyBindings>
-													<KeyBinding Gesture="Enter" Command="{Binding CreateTaskCommand}" />
-												</TextBox.KeyBindings>
-											</TextBox>
-										</Flyout>
-									</Button.Flyout>
-								</Button>
-								<Button Grid.Column="5" Classes="flat" ToolTip.Tip="Edit region" IsVisible="{Binding IsRegion}" Click="EditRegionClicked">
-									<controls:Octicon Kind="kebab-horizontal" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
-									<Button.Flyout>
-										<Flyout Placement="BottomEdgeAlignedRight">
-											<StackPanel Width="320" Spacing="8">
-												<TextBox Text="{Binding EditName}" PlaceholderText="Name" />
-												<TextBox Text="{Binding EditDescription}" PlaceholderText="Description" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
-												<Grid ColumnDefinitions="Auto,*" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
-													<controls:Octicon Kind="alert" Tone="Red" VerticalAlignment="Top" Margin="0,1,8,0" />
-													<TextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" />
-												</Grid>
-												<Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
-													<Button Classes="flat" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move up">
-														<controls:Octicon Kind="arrow-up" Foreground="{DynamicResource MutedTextBrush}" />
-													</Button>
-													<Button Grid.Column="1" Classes="flat" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move down">
-														<controls:Octicon Kind="arrow-down" Foreground="{DynamicResource MutedTextBrush}" />
-													</Button>
-													<Button Grid.Column="2" Classes="flat" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete region">
-														<controls:Octicon Kind="trash" Tone="Red" />
-													</Button>
-													<Button Grid.Column="4" Content="Save" IsDefault="True" Command="{Binding SaveCommand}" />
-												</Grid>
-											</StackPanel>
-										</Flyout>
-									</Button.Flyout>
-								</Button>
-							</Grid>
-							<ItemsControl Classes="cells" ItemsSource="{Binding Columns}" IsVisible="{Binding !IsCollapsed}">
-								<ItemsControl.ItemsPanel>
-									<ItemsPanelTemplate>
-										<controls:ColumnsPanel Spacing="10" />
-									</ItemsPanelTemplate>
-								</ItemsControl.ItemsPanel>
-								<ItemsControl.ItemTemplate>
-									<DataTemplate x:DataType="vm:ColumnViewModel">
-									<Border Classes="column" DragDrop.AllowDrop="True">
-										<Panel>
-										<Button Classes="flat" IsVisible="{Binding IsCollapsed}" Command="{Binding ToggleCollapsedCommand}" ToolTip.Tip="Expand"
-										        HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VerticalContentAlignment="Top" Padding="10,11">
-											<StackPanel Spacing="8">
-												<controls:Octicon Kind="{Binding Status, Converter={x:Static app:Glyphs.StatusKind}}"
-												                  Tone="{Binding Status, Converter={x:Static app:Glyphs.StatusTone}}" HorizontalAlignment="Center" />
-												<TextBlock Text="{Binding Count}" Classes="muted" HorizontalAlignment="Center" />
-												<LayoutTransformControl HorizontalAlignment="Center">
-													<LayoutTransformControl.LayoutTransform>
-														<RotateTransform Angle="90" />
-													</LayoutTransformControl.LayoutTransform>
-													<TextBlock Text="{Binding Status, Converter={x:Static app:Glyphs.Label}}" FontWeight="SemiBold" />
-												</LayoutTransformControl>
-											</StackPanel>
-										</Button>
-										<DockPanel IsVisible="{Binding !IsCollapsed}">
-											<Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="12,6,4,4">
-												<controls:Octicon Kind="{Binding Status, Converter={x:Static app:Glyphs.StatusKind}}"
-												                  Tone="{Binding Status, Converter={x:Static app:Glyphs.StatusTone}}" Margin="0,0,8,0" />
-												<TextBlock Grid.Column="1" Text="{Binding Status, Converter={x:Static app:Glyphs.Label}}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0" />
-												<TextBlock Grid.Column="2" Text="{Binding Count}" Classes="muted" VerticalAlignment="Center" />
-												<Button Grid.Column="4" Classes="flat" Command="{Binding ToggleCollapsedCommand}" ToolTip.Tip="Collapse">
-													<controls:Octicon Kind="chevron-left" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
-												</Button>
-											</Grid>
-											<Button DockPanel.Dock="Bottom" Classes="flat" HorizontalAlignment="Center" Margin="0,0,0,8"
-											        Content="{Binding ToggleText}" Command="{Binding ToggleAllCommand}"
-											        IsVisible="{Binding ToggleText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-												<ItemsControl ItemsSource="{Binding Cards}" Margin="8,0,8,8">
-													<ItemsControl.ItemTemplate>
-														<DataTemplate x:DataType="vm:CardViewModel">
-															<Border Classes="card" Classes.selected="{Binding IsSelected}"
-															        PointerPressed="CardPressed" PointerMoved="CardMoved" PointerReleased="CardReleased">
-																<StackPanel Spacing="6">
-																	<Grid ColumnDefinitions="Auto,*,Auto,Auto">
-																		<TextBlock Text="{Binding Task.Ref}" Classes="caption" />
-																		<HyperlinkButton Grid.Column="2" Classes="cardAction" ToolTip.Tip="Open session"
-																		                 NavigateUri="{Binding Task.Session, Converter={x:Static app:Glyphs.Link}}"
-																		                 IsVisible="{Binding Task.Session, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-																			<controls:Octicon Kind="comment-discussion" Width="14" Height="14" />
-																		</HyperlinkButton>
-																		<controls:Octicon Grid.Column="3" Width="14" Height="14"
-																		                  Kind="{Binding Task.Priority, Converter={x:Static app:Glyphs.PriorityKind}}"
-																		                  Tone="{Binding Task.Priority, Converter={x:Static app:Glyphs.PriorityTone}}"
-																		                  ToolTip.Tip="{Binding Task.Priority, Converter={x:Static app:Glyphs.Label}}" />
-																	</Grid>
-																	<md:MarkdownText Markdown="{Binding Task.Title}" TextWrapping="Wrap" FontWeight="Medium" />
-																	<ItemsControl ItemsSource="{Binding Task.Labels}" IsVisible="{Binding Task.Labels.Count, Converter={x:Static app:Glyphs.Positive}}">
-																		<ItemsControl.ItemsPanel>
-																			<ItemsPanelTemplate>
-																				<WrapPanel />
-																			</ItemsPanelTemplate>
-																		</ItemsControl.ItemsPanel>
-																		<ItemsControl.ItemTemplate>
-																			<DataTemplate x:DataType="x:String">
-																				<Border Background="{DynamicResource LabelChipBrush}" CornerRadius="4" Padding="6,1" Margin="0,0,4,4">
-																					<TextBlock Text="{Binding}" FontSize="11" />
-																				</Border>
-																			</DataTemplate>
-																		</ItemsControl.ItemTemplate>
-																	</ItemsControl>
-																	<StackPanel Orientation="Horizontal" Spacing="6"
-																	            IsVisible="{Binding Task.ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}">
-																		<controls:Octicon Width="14" Height="14" Tone="Blue"
-																		                  Kind="{Binding Task.ClaimedBy, Converter={x:Static app:Glyphs.ActorKind}}" />
-																		<TextBlock Text="{Binding Task.ClaimedBy}" Classes="caption" TextTrimming="CharacterEllipsis" />
-																	</StackPanel>
-																</StackPanel>
-															</Border>
-														</DataTemplate>
-													</ItemsControl.ItemTemplate>
-												</ItemsControl>
-										</DockPanel>
-										</Panel>
-									</Border>
-									</DataTemplate>
-								</ItemsControl.ItemTemplate>
-							</ItemsControl>
-						</DockPanel>
-					</DataTemplate>
-				</ItemsControl.ItemTemplate>
 			</ItemsControl>
-		</ScrollViewer>
-	</DockPanel>
+		</Grid>
+	</ScrollViewer>
 </UserControl>

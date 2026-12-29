@@ -17,6 +17,10 @@ public static class Glyphs
 
 	public static FuncValueConverter<Priority, string?> PriorityTone { get; } = new(priority => Priority(priority).Tone);
 
+	public static FuncValueConverter<Priority, bool> HasPriorityIcon { get; } = new(priority => Priority(priority).Kind is not null);
+	
+	public static FuncValueConverter<IReadOnlyList<string>?, string> JoinedLabels { get; } = new(labels => string.Join(", ", labels ?? []));
+	
 	public static FuncValueConverter<string?, string> ActorKind { get; } = new(actor => actor == ViewModels.MainViewModel.Actor ? "person" : "copilot");
 
 	public static FuncValueConverter<int, bool> Positive { get; } = new(count => count > 0);
@@ -25,6 +29,10 @@ public static class Glyphs
 
 	public static FuncValueConverter<bool, string> ExpandTip { get; } = new(collapsed => collapsed ? "Expand" : "Collapse");
 
+	public static FuncValueConverter<bool, string> FoldKind { get; } = new(collapsed => collapsed ? "unfold" : "fold");
+	
+	public static FuncValueConverter<bool, string> FoldTip { get; } = new(collapsed => collapsed ? "Expand all regions" : "Collapse all regions");
+	
 	public static FuncValueConverter<string?, Uri?> Link { get; } = new(text => Uri.TryCreate(text, UriKind.Absolute, out var uri) ? uri : null);
 
 	public static FuncValueConverter<Enum, string> Label { get; } = new(value => value is null ? "" : DisplayNames.Of(value));

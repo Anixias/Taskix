@@ -42,8 +42,13 @@ public sealed partial class MainWindow
 		{
 			if (WorkingAreas().Count > 0)
 				state.Window = WindowPlacement.From(restoreBounds ?? CurrentBounds(), CurrentMode());
-			state.Project = (DataContext as MainViewModel)?.SelectedProject?.Key;
-			state.CollapsedColumns = (DataContext as MainViewModel)?.CollapsedColumns ?? state.CollapsedColumns;
+			if (DataContext is MainViewModel main)
+			{
+				state.Project = main.SelectedProject?.Key;
+				state.CollapsedColumns = main.CollapsedColumns;
+				state.CollapsedLanes = [.. main.Board.CollapsedLanes];
+			}
+			
 			state.Save(path);
 		};
 	}

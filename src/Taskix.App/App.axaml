@@ -59,7 +59,7 @@
 					<SolidColorBrush x:Key="ToneBlueBrush">#2563EB</SolidColorBrush>
 					<SolidColorBrush x:Key="ToneGreenBrush">#16A34A</SolidColorBrush>
 					<SolidColorBrush x:Key="ToneAmberBrush">#D97706</SolidColorBrush>
-					<SolidColorBrush x:Key="ColumnBrush">#0D000000</SolidColorBrush>
+					<SolidColorBrush x:Key="ColumnBrush">#07000000</SolidColorBrush>
 					<SolidColorBrush x:Key="CardBrush">#FFFFFF</SolidColorBrush>
 					<SolidColorBrush x:Key="CardEdgeBrush">#E2E8F0</SolidColorBrush>
 					<SolidColorBrush x:Key="CardEdgeHoverBrush">#B9BCC4</SolidColorBrush>
@@ -126,7 +126,7 @@
 					<SolidColorBrush x:Key="ToneBlueBrush">#3B82F6</SolidColorBrush>
 					<SolidColorBrush x:Key="ToneGreenBrush">#22C55E</SolidColorBrush>
 					<SolidColorBrush x:Key="ToneAmberBrush">#F59E0B</SolidColorBrush>
-					<SolidColorBrush x:Key="ColumnBrush">#0FFFFFFF</SolidColorBrush>
+					<SolidColorBrush x:Key="ColumnBrush">#59000000</SolidColorBrush>
 					<SolidColorBrush x:Key="CardBrush">#1C1C20</SolidColorBrush>
 					<SolidColorBrush x:Key="CardEdgeBrush">#2A2A30</SolidColorBrush>
 					<SolidColorBrush x:Key="CardEdgeHoverBrush">#55555A</SolidColorBrush>
@@ -184,6 +184,9 @@
 			<Setter Property="Background" Value="Transparent" />
 			<Setter Property="BorderThickness" Value="0" />
 			<Setter Property="Padding" Value="6" />
+		</Style>
+		<Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
+			<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
 		</Style>
 		<Style Selector="TextBlock.muted">
 			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />

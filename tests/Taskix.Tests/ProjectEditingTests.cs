@@ -105,7 +105,7 @@ public sealed class ProjectEditingTests : IDisposable
 		var viewer = board.GetVisualDescendants().OfType<ScrollViewer>().First();
 		Border Column(Status status) =>
 			board.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("column") && border.DataContext is ColumnViewModel column && column.Status == status);
-		Assert.Equal((340, 340, 170, 170), (Column(Status.Backlog).Bounds.Width, Column(Status.Dropped).Bounds.Width, Column(Status.Ready).Bounds.Width, Column(Status.Review).Bounds.Width));
+		Assert.Equal((340, 340, 140, 140), (Column(Status.Backlog).Bounds.Width, Column(Status.Dropped).Bounds.Width, Column(Status.Ready).Bounds.Width, Column(Status.Review).Bounds.Width));
 		Assert.All(Enum.GetValues<Status>(), status => Assert.False(main.Board.States.Single(state => state.Status == status).IsCollapsed));
 		Assert.True(Column(Status.Dropped).TranslatePoint(new(340, 0), viewer)!.Value.X < viewer.Viewport.Width);
 
@@ -115,9 +115,9 @@ public sealed class ProjectEditingTests : IDisposable
 		Assert.True(Column(Status.Backlog).Bounds.Width >= 220 && Column(Status.Ready).Bounds.Width >= 140);
 		Assert.True(viewer.Extent.Width > viewer.Viewport.Width);
 
-		((ColumnViewModel)Column(Status.Dropped).DataContext!).ToggleCollapsedCommand.Execute(null);
+		((ColumnViewModel)Column(Status.Dropped).DataContext!).State.ToggleCollapsedCommand.Execute(null);
 		HeadlessApp.Settle(window);
-		Assert.Equal(40, Column(Status.Dropped).Bounds.Width, 1);
+		Assert.Equal(56, Column(Status.Dropped).Bounds.Width, 1);
 		Assert.Equal(["dropped"], main.CollapsedColumns);
 		Assert.True(new MainViewModel(Taskix, collapsedColumns: main.CollapsedColumns).Board.States.Single(state => state.Status == Status.Dropped).IsCollapsed);
 

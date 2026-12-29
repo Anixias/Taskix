@@ -14,10 +14,14 @@ public sealed partial class MainViewModel : ObservableObject, ITaskLinks
 	private long seenSeq;
 	private string? loadedKey;
 
-	public MainViewModel(TaskixService taskix, string? projectKey = null, IEnumerable<string>? collapsedColumns = null)
+	public MainViewModel(
+		TaskixService taskix,
+		string? projectKey = null,
+		IEnumerable<string>? collapsedColumns = null,
+		IEnumerable<LaneKey>? collapsedLanes = null)
 	{
 		_taskix = taskix;
-		Board = new BoardViewModel(this, taskix);
+		Board = new BoardViewModel(this, taskix, collapsedLanes ?? []);
 		var collapsed = collapsedColumns?.ToHashSet(StringComparer.OrdinalIgnoreCase) ?? [];
 		foreach (var state in Board.States)
 			state.IsCollapsed = collapsed.Contains(EnumText.Name(state.Status));
@@ -116,8 +120,11 @@ public sealed partial class MainViewModel : ObservableObject, ITaskLinks
 			detail.Load(_taskix.GetTask(detail.Ref));
 	}
 
-	public void Move(string taskRef, Status status, string? region = null) =>
+	public void Move(string taskRef, Status status, string? region = null)
+	{
+		Board.KeepShown(taskRef);
 		Write(taskix => taskix.UpdateTask(Actor, taskRef, new TaskChanges { Status = status, Region = region ?? "" }));
+	}
 
 	public ProjectFormViewModel ProjectForm { get; } = new();
 
