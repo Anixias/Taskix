@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Taskix.App.ViewModels"
+             xmlns:md="using:Taskix.App.Markdown"
+             xmlns:views="using:Taskix.App.Views"
+             xmlns:controls="using:Taskix.App.Controls"
+             x:Class="Taskix.App.Views.KnowledgeView"
+             x:DataType="vm:KnowledgeViewModel">
+	<UserControl.Styles>
+		<Style Selector="ToggleButton.chip">
+			<Setter Property="CornerRadius" Value="12" />
+			<Setter Property="Padding" Value="10,3,12,4" />
+			<Setter Property="Margin" Value="0,0,6,6" />
+		</Style>
+		<Style Selector="ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.chip:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.chip:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource DropHighlightBrush}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+			<Setter Property="Foreground" Value="{DynamicResource ToggleButtonForeground}" />
+		</Style>
+	</UserControl.Styles>
+	<DockPanel>
+		<Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="18,4,18,2">
+			<WrapPanel VerticalAlignment="Top" Margin="0,0,12,0">
+				<ToggleButton Classes="chip" IsChecked="{Binding ShowFindings}">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<controls:Octicon Kind="light-bulb" Tone="Amber" />
+						<TextBlock Text="Findings" />
+					</StackPanel>
+				</ToggleButton>
+				<ToggleButton Classes="chip" IsChecked="{Binding ShowDecisions}">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<controls:Octicon Kind="law" Tone="Violet" />
+						<TextBlock Text="Decisions" />
+					</StackPanel>
+				</ToggleButton>
+				<ToggleButton Classes="chip" IsChecked="{Binding ShowNotes}">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<controls:Octicon Kind="note" Tone="Neutral" />
+						<TextBlock Text="Notes" />
+					</StackPanel>
+				</ToggleButton>
+				<ToggleButton Classes="chip" IsChecked="{Binding ShowQuestions}">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<controls:Octicon Kind="question" Tone="Blue" />
+						<TextBlock Text="Questions" />
+					</StackPanel>
+				</ToggleButton>
+				<ToggleButton Classes="chip" IsChecked="{Binding ShowRetracted}">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<controls:Octicon Kind="x" Tone="Neutral" />
+						<TextBlock Text="Retracted" />
+					</StackPanel>
+				</ToggleButton>
+			</WrapPanel>
+			<TextBox Grid.Column="1" Width="220" VerticalAlignment="Top" Text="{Binding Filter}" PlaceholderText="Filter">
+				<TextBox.InnerLeftContent>
+					<controls:Octicon Kind="search" Foreground="{DynamicResource MutedTextBrush}" Margin="8,0,0,0" />
+				</TextBox.InnerLeftContent>
+			</TextBox>
+		</Grid>
+		<ScrollViewer>
+			<ItemsControl ItemsSource="{Binding Cards}" Margin="18,0,18,18" MaxWidth="900" HorizontalAlignment="Left">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate x:DataType="vm:KnowledgeCard">
+						<Border Classes="entry" Classes.retracted="{Binding Entry.IsRetracted}" Margin="0,0,0,10">
+							<StackPanel Spacing="8">
+								<Grid ColumnDefinitions="*,Auto">
+									<views:EntryHeader DataContext="{Binding Entry}" />
+									<Button Grid.Column="1" Classes="flat" ToolTip.Tip="Retract" VerticalAlignment="Top"
+									        IsVisible="{Binding !Entry.IsRetracted}">
+										<controls:Octicon Kind="x" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+										<Button.Flyout>
+											<Flyout Placement="LeftEdgeAlignedTop">
+												<StackPanel Width="300" Spacing="8">
+													<TextBlock Classes="section" Text="Retract" />
+													<TextBox Text="{Binding Reason}" PlaceholderText="Reason" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" />
+													<Button Content="Retract" IsDefault="True" HorizontalAlignment="Right" Click="RetractClicked" />
+												</StackPanel>
+											</Flyout>
+										</Button.Flyout>
+									</Button>
+								</Grid>
+								<md:MarkdownView Markdown="{Binding Entry.Body}" />
+							</StackPanel>
+						</Border>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+		</ScrollViewer>
+	</DockPanel>
+</UserControl>

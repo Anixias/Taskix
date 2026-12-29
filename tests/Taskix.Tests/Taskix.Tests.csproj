@@ -2,6 +2,7 @@
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
 		<OutputType>Exe</OutputType>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="xunit.v3" />
@@ -9,10 +10,12 @@
 		<PackageReference Include="Avalonia.Headless" />
 		<PackageReference Include="Avalonia.Skia" />
 		<Using Include="Xunit" />
+		<Compile Include="..\..\src\Shared\AppIdentity.cs" Link="AppIdentity.cs" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\Taskix.Core\Taskix.Core.csproj" />
 		<ProjectReference Include="..\..\src\Taskix.Mcp\Taskix.Mcp.csproj" />
 		<ProjectReference Include="..\..\src\Taskix.App\Taskix.App.csproj" />
+		<ProjectReference Include="..\..\src\Taskix.Launcher\Taskix.Launcher.csproj" />
 	</ItemGroup>
 </Project>

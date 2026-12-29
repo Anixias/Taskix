@@ -29,6 +29,8 @@ internal static class Markdown
 		builder.AppendLine($"Created {Timestamps.Display(project.CreatedAt)}");
 		if (project.Paths.Count > 0)
 			builder.AppendLine($"Folders: {string.Join(", ", project.Paths)}");
+		if (project.Aliases.Count > 0)
+			builder.AppendLine($"Formerly: {string.Join(", ", project.Aliases)}");
 		if (project.Description.Length > 0)
 			builder.AppendLine().AppendLine(project.Description);
 		return builder.ToString();
@@ -41,9 +43,11 @@ internal static class Markdown
 			.AppendLine($"You are `{actor}`.")
 			.AppendLine("Tasks: " + string.Join(" · ", Enum.GetValues<Status>().Select(status =>
 				$"{EnumText.Name(status)} {brief.Counts.GetValueOrDefault(status)}")));
-		Section(builder, "Active", brief.Active.Select(TaskLine));
+		Section(builder, "Regions", brief.Regions.Select(RegionLine));
+		Section(builder, "Sent back", brief.Returned.Select(ReturnedLine));
+		Section(builder, "Active", ByRegion(brief.Active, brief.Regions).Select(TaskLine));
 		var readyTotal = brief.Counts.GetValueOrDefault(Status.Ready);
-		Section(builder, readyTotal > brief.Ready.Count ? $"Ready (top {brief.Ready.Count} of {readyTotal})" : "Ready", brief.Ready.Select(TaskLine));
+		Section(builder, readyTotal > brief.Ready.Count ? $"Ready (top {brief.Ready.Count} of {readyTotal})" : "Ready", ByRegion(brief.Ready, brief.Regions).Select(TaskLine));
 		Section(builder, "Open questions", brief.OpenQuestions.Select(EntryLine));
 		Section(builder, "Recent findings and decisions", brief.RecentKnowledge.Select(EntryLine));
 		Section(builder, "Recently done", brief.RecentlyDone.Select(TaskLine));
@@ -64,20 +68,30 @@ internal static class Markdown
 
 	public static string TaskSummary(TaskItem task) => TaskLine(task)[2..];
 
+	public static string RegionSummary(Region region) => RegionLine(region)[2..];
+
 	public static string TaskDetail(TaskDetail detail)
 	{
 		var task = detail.Task;
 		var builder = new StringBuilder($"# {task.Ref} · {task.Title}\n");
 		var facts = new List<string> { $"status: {EnumText.Name(task.Status)}", $"priority: {EnumText.Name(task.Priority)}" };
+		if (task.Region is not null)
+			facts.Add($"region: {task.Region}");
 		if (task.ParentRef is not null)
 			facts.Add($"parent: {task.ParentRef}");
 		if (task.Labels.Count > 0)
 			facts.Add($"labels: {string.Join(", ", task.Labels)}");
 		if (task.ClaimedBy is not null)
 			facts.Add($"claimed by {task.ClaimedBy} since {Timestamps.Display(task.ClaimedAt!.Value)}");
+		if (task.Session.Length > 0)
+			facts.Add($"session: {task.Session}");
 		facts.Add($"created {Timestamps.Display(task.CreatedAt)}");
 		facts.Add($"updated {Timestamps.Display(task.UpdatedAt)}");
 		builder.AppendLine(string.Join(" · ", facts));
+		if (task.Summary.Length > 0)
+			builder.AppendLine().AppendLine("## Summary").AppendLine(task.Summary);
+		if (task.Design.Length > 0)
+			builder.AppendLine().AppendLine("## Design").AppendLine(task.Design);
 		if (task.Description.Length > 0)
 			builder.AppendLine().AppendLine("## Description").AppendLine(task.Description);
 		Section(builder, "Subtasks", detail.Subtasks.Select(TaskLine));
@@ -155,6 +169,8 @@ internal static class Markdown
 		var builder = new StringBuilder($"- **{task.Ref}** {task.Title} · {EnumText.Name(task.Status)}");
 		if (task.Priority != Priority.Normal)
 			builder.Append($" · {EnumText.Name(task.Priority)}");
+		if (task.Region is not null)
+			builder.Append($" · region {task.Region}");
 		if (task.ClaimedBy is not null)
 			builder.Append($" · claimed by {task.ClaimedBy}");
 		if (task.ParentRef is not null)
@@ -162,6 +178,24 @@ internal static class Markdown
 		if (task.Labels.Count > 0)
 			builder.Append($" · [{string.Join(", ", task.Labels)}]");
 		return builder.ToString();
+	}
+
+	private static string RegionLine(Region region) =>
+		region.Description.Length == 0 ? $"- **{region.Name}**" : $"- **{region.Name}**: {region.Description.ReplaceLineEndings(" ")}";
+
+	private static IEnumerable<TaskItem> ByRegion(IEnumerable<TaskItem> tasks, IReadOnlyList<Region> regions)
+	{
+		var order = regions.Select((region, index) => (region.Name, Order: index + 1)).ToDictionary(item => item.Name, item => item.Order);
+		return tasks.OrderBy(task => task.Region is null ? 0 : order.GetValueOrDefault(task.Region));
+	}
+
+	private static string ReturnedLine(ReturnedTask returned)
+	{
+		var line = $"{TaskLine(returned.Task)} · sent back by {returned.By}, {Timestamps.Display(returned.At)}";
+		if (returned.Comment is not { } comment)
+			return line;
+		var quote = string.Join('\n', comment.Body.ReplaceLineEndings("\n").Split('\n').Select(text => $"  > {text}"));
+		return $"{line}\n{quote}";
 	}
 
 	private static string EntryLine(Entry entry) =>

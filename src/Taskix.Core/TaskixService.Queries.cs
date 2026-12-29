@@ -7,7 +7,8 @@ public sealed partial class TaskixService
 {
 	private const string ProjectSelect = """
 		SELECT id, key, name, description, created_at,
-			(SELECT group_concat(path, char(31)) FROM project_paths WHERE project_id = projects.id)
+			(SELECT group_concat(path, char(31)) FROM project_paths WHERE project_id = projects.id),
+			(SELECT group_concat(key, char(31)) FROM project_aliases WHERE project_id = projects.id)
 		FROM projects
 		""";
 
@@ -15,7 +16,8 @@ public sealed partial class TaskixService
 		SELECT t.id, p.key, t.number, t.title, t.description, t.status, t.priority,
 			(SELECT p.key || '-' || parent.number FROM tasks parent WHERE parent.id = t.parent_id),
 			(SELECT group_concat(label, char(31)) FROM task_labels WHERE task_id = t.id),
-			t.claimed_by, t.claimed_at, t.created_at, t.updated_at
+			t.claimed_by, t.claimed_at, t.created_at, t.updated_at, t.design, t.summary, t.session,
+			(SELECT name FROM regions WHERE id = t.region_id)
 		FROM tasks t JOIN projects p ON p.id = t.project_id
 		""";
 
@@ -30,6 +32,11 @@ public sealed partial class TaskixService
 		""";
 
 	private const string OpenStatuses = "'InProgress', 'Blocked', 'Review'";
+
+	private const string OpenQuestion = """
+		e.kind = 'Question' AND e.retracted_at IS NULL
+			AND NOT EXISTS (SELECT 1 FROM entries reply WHERE reply.reply_to = e.id AND reply.retracted_at IS NULL)
+		""";
 
 	public IReadOnlyList<Project> ListProjects() => Read(sql => Projects(sql, "ORDER BY key"));
 
@@ -93,6 +100,14 @@ public sealed partial class TaskixService
 				args.Add(("$parent", ResolveTask(sql, query.Parent).Id));
 			}
 
+			if (query.Region is not null && ResolveRegionId(sql, project.Id, query.Region) is { } regionId)
+			{
+				conditions.Add("t.region_id = $region");
+				args.Add(("$region", regionId));
+			}
+			else if (query.Region is not null)
+				conditions.Add("t.region_id IS NULL");
+
 			return Tasks(sql, $"WHERE {string.Join(" AND ", conditions)} ORDER BY t.priority DESC, t.number LIMIT $limit", [.. args]);
 		});
 
@@ -123,17 +138,24 @@ public sealed partial class TaskixService
 					"SELECT status, count(*) FROM tasks WHERE project_id = $project GROUP BY status",
 					reader => (Status: reader.Enum<Status>(0), Count: reader.GetInt32(1)), p)
 				.ToDictionary(row => row.Status, row => row.Count);
+			var returned = Returned(sql, project.Id);
+			var ready = Tasks(sql, "WHERE t.project_id = $project AND t.status = 'Ready' ORDER BY t.priority DESC, t.number LIMIT $limit", p, ("$limit", readyLimit + returned.Count))
+				.Where(task => returned.All(item => item.Task.Ref != task.Ref))
+				.Take(readyLimit)
+				.ToList();
 			return new ProjectBrief(
 				project,
 				counts,
 				Tasks(sql, $"WHERE t.project_id = $project AND t.status IN ({OpenStatuses}) ORDER BY t.priority DESC, t.number", p),
-				Tasks(sql, "WHERE t.project_id = $project AND t.status = 'Ready' ORDER BY t.priority DESC, t.number LIMIT $limit", p, ("$limit", readyLimit)),
+				ready,
 				Tasks(sql, "WHERE t.project_id = $project AND t.status = 'Done' ORDER BY t.updated_at DESC LIMIT $limit", p, ("$limit", doneLimit)),
 				OpenQuestions(sql, project.Id),
 				Entries(
 					sql,
 					"WHERE e.project_id = $project AND e.kind IN ('Finding', 'Decision') AND e.retracted_at IS NULL ORDER BY e.id DESC LIMIT $limit",
-					p, ("$limit", knowledgeLimit)));
+					p, ("$limit", knowledgeLimit)),
+				returned,
+				Regions(sql, project.Id));
 		});
 
 	public IReadOnlyList<SearchHit> Search(string text, string? projectRef = null, int limit = 20) =>
@@ -173,17 +195,28 @@ public sealed partial class TaskixService
 				.ToList();
 		});
 
-	public IReadOnlyList<ActivityItem> History(string? projectRef, long? afterSeq = null, int limit = 50) =>
+	public IReadOnlyList<ActivityItem> History(string? projectRef, long? afterSeq = null, int limit = 50, long? beforeSeq = null) =>
 		Read(sql =>
 		{
 			var project = ("$project", projectRef is null ? null : (object?)ResolveProject(sql, projectRef).Id);
 			const string inProject = "($project IS NULL OR a.project_id = $project)";
 			if (afterSeq is { } after)
 				return Activity(sql, $"WHERE {inProject} AND a.seq > $after ORDER BY a.seq LIMIT $limit", project, ("$after", after), ("$limit", limit));
-			var latest = Activity(sql, $"WHERE {inProject} ORDER BY a.seq DESC LIMIT $limit", project, ("$limit", limit));
+			var latest = Activity(
+				sql,
+				$"WHERE {inProject} AND ($before IS NULL OR a.seq < $before) ORDER BY a.seq DESC LIMIT $limit",
+				project, ("$before", beforeSeq), ("$limit", limit));
 			latest.Reverse();
 			return latest;
 		});
+
+	public IReadOnlyList<Entry> ListOpenQuestions(string projectRef) => Read(sql => OpenQuestions(sql, ResolveProject(sql, projectRef).Id));
+
+	public IReadOnlyDictionary<string, int> OpenQuestionCounts() =>
+		Read(sql => sql.Query(
+				$"SELECT p.key, count(*) FROM entries e JOIN projects p ON p.id = e.project_id WHERE {OpenQuestion} GROUP BY p.key",
+				reader => (Key: reader.GetString(0), Count: reader.GetInt32(1)))
+			.ToDictionary(row => row.Key, row => row.Count));
 
 	public long LatestSeq() => Read(sql => sql.ScalarOrNull("SELECT max(seq) FROM activity") ?? 0);
 
@@ -203,7 +236,7 @@ public sealed partial class TaskixService
 				.OrderByDescending(candidate => candidate.Root.Length)
 				.Select(candidate => candidate.Project)
 				.FirstOrDefault()
-			: projects.FirstOrDefault(project => project.Key.Equals(reference.Trim(), StringComparison.OrdinalIgnoreCase));
+			: projects.FirstOrDefault(project => project.Answers(reference.Trim()));
 		if (match is not null)
 			return match;
 
@@ -218,7 +251,10 @@ public sealed partial class TaskixService
 	{
 		var (key, number) = Refs.ParseTask(reference);
 		return sql.Query(
-			"SELECT t.id, t.project_id FROM tasks t JOIN projects p ON p.id = t.project_id WHERE p.key = $key AND t.number = $number",
+			"""
+			SELECT t.id, t.project_id FROM tasks t
+			WHERE t.number = $number AND t.project_id IN (SELECT id FROM projects WHERE key = $key UNION SELECT project_id FROM project_aliases WHERE key = $key)
+			""",
 			reader => new TaskKey(reader.GetInt64(0), reader.GetInt64(1)),
 			("$key", key), ("$number", number)).SingleOrDefault() ?? throw new TaskixException($"No task {Refs.Task(key, number)}.");
 	}
@@ -229,15 +265,27 @@ public sealed partial class TaskixService
 
 	private static Entry LoadEntry(Sql sql, long id) => Entries(sql, "WHERE e.id = $id", ("$id", id)).Single();
 
+	private static List<ReturnedTask> Returned(Sql sql, long projectId) =>
+	[
+		.. sql.Query(
+				"""
+				SELECT t.id, a.actor, a.at
+				FROM tasks t
+				JOIN activity a ON a.seq = (SELECT max(seq) FROM activity WHERE task_id = t.id AND kind = 'TaskChanged' AND field = 'status')
+				WHERE t.project_id = $project AND t.status = 'Ready' AND a.old_value = 'review' AND a.new_value = 'ready'
+				ORDER BY a.seq
+				""",
+				reader => (Id: reader.GetInt64(0), By: reader.GetString(1), At: reader.GetString(2)),
+				("$project", projectId))
+			.Select(row => new ReturnedTask(
+				LoadTask(sql, row.Id),
+				row.By,
+				Timestamps.Parse(row.At),
+				Entries(sql, "WHERE e.task_id = $id AND e.author = $by AND e.created_at = $at AND e.retracted_at IS NULL ORDER BY e.id DESC", ("$id", row.Id), ("$by", row.By), ("$at", row.At)).FirstOrDefault()))
+	];
+
 	private static List<Entry> OpenQuestions(Sql sql, long projectId) =>
-		Entries(
-			sql,
-			"""
-			WHERE e.project_id = $project AND e.kind = 'Question' AND e.retracted_at IS NULL
-				AND NOT EXISTS (SELECT 1 FROM entries reply WHERE reply.reply_to = e.id AND reply.retracted_at IS NULL)
-			ORDER BY e.id
-			""",
-			("$project", projectId));
+		Entries(sql, $"WHERE e.project_id = $project AND {OpenQuestion} ORDER BY e.id", ("$project", projectId));
 
 	private static List<Project> Projects(Sql sql, string clause, params (string, object?)[] args) =>
 		sql.Query($"{ProjectSelect} {clause}", ReadProject, args);
@@ -252,7 +300,7 @@ public sealed partial class TaskixService
 		sql.Query($"{ActivitySelect} {clause}", ReadActivity, args);
 
 	private static Project ReadProject(SqliteDataReader reader) =>
-		new(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.List(5), reader.Time(4));
+		new(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.List(5), reader.Time(4), reader.List(6));
 
 	private static TaskItem ReadTask(SqliteDataReader reader) =>
 		new(
@@ -267,7 +315,11 @@ public sealed partial class TaskixService
 			reader.NullableString(9),
 			reader.NullableTime(10),
 			reader.Time(11),
-			reader.Time(12));
+			reader.Time(12),
+			reader.GetString(13),
+			reader.GetString(14),
+			reader.GetString(15),
+			reader.NullableString(16));
 
 	private static Entry ReadEntry(SqliteDataReader reader) =>
 		new(

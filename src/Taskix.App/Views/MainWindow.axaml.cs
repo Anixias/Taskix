@@ -18,6 +18,7 @@ public sealed partial class MainWindow : Window
 		WindowAppearance.Initialize(this);
 		Opened += (_, _) =>
 		{
+			Taskbar.RelaunchThroughLauncher(this);
 			poller = new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (_, _) => (DataContext as MainViewModel)?.Poll());
 			poller.Start();
 		};
@@ -28,6 +29,12 @@ public sealed partial class MainWindow : Window
 	{
 		if ((DataContext as MainViewModel)?.CreateProject() == true)
 			this.FindControl<Button>("NewProjectButton")?.Flyout?.Hide();
+	}
+
+	private void CreateRegionClicked(object? sender, RoutedEventArgs e)
+	{
+		if ((DataContext as MainViewModel)?.Board.CreateRegion() == true)
+			this.FindControl<Button>("NewRegionButton")?.Flyout?.Hide();
 	}
 
 	private async void BrowseFolderClicked(object? sender, RoutedEventArgs e)

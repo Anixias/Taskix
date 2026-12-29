@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Taskix.App/Taskix.App.csproj" />
     <Project Path="src/Taskix.Core/Taskix.Core.csproj" />
+    <Project Path="src/Taskix.Launcher/Taskix.Launcher.csproj" />
     <Project Path="src/Taskix.Mcp/Taskix.Mcp.csproj" />
   </Folder>
   <Folder Name="/tests/">

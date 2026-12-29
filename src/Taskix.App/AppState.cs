@@ -13,6 +13,8 @@ public sealed class AppState
 
 	public string? Project { get; set; }
 
+	public List<string> CollapsedColumns { get; set; } = [];
+
 	public static string DefaultPath => Path.Combine(TaskixPaths.Home, "app.json");
 
 	public static AppState Load(string path)

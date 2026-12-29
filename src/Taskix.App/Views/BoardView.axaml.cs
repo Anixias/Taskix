@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.VisualTree;
 using Taskix.App.ViewModels;
@@ -27,6 +28,8 @@ public sealed partial class BoardView : UserControl
 	}
 
 	private MainViewModel? Main => DataContext as MainViewModel;
+
+	private void EditRegionClicked(object? sender, RoutedEventArgs e) => ((sender as Control)?.DataContext as LaneViewModel)?.StartEditing();
 
 	private void CardPressed(object? sender, PointerPressedEventArgs e)
 	{
@@ -74,7 +77,7 @@ public sealed partial class BoardView : UserControl
 	{
 		Highlight(null);
 		if (ColumnAt(e) is { DataContext: ColumnViewModel column } && e.DataTransfer.TryGetValue(TaskFormat) is { } taskRef)
-			Main?.Move(taskRef, column.Status);
+			Main?.Move(taskRef, column.Status, column.Lane.RegionName);
 	}
 
 	private void Highlight(Border? column)

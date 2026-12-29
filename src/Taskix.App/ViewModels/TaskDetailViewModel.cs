@@ -21,6 +21,9 @@ public sealed partial class TaskDetailViewModel : ObservableObject
 		task = detail.Task;
 		Title = "";
 		Description = "";
+		Design = "";
+		Summary = "";
+		Session = "";
 		Labels = "";
 		NewEntryBody = "";
 		NewEntryKind = EntryKind.Note;
@@ -35,17 +38,33 @@ public sealed partial class TaskDetailViewModel : ObservableObject
 
 	public IReadOnlyList<EntryKind> EntryKinds => _entryKinds;
 
+	public ObservableCollection<RegionChoice> Regions { get; } = [];
+
 	public ObservableCollection<TaskItem> Subtasks { get; } = [];
 
 	public ObservableCollection<LinkRow> Links { get; } = [];
 
-	public ObservableCollection<TimelineItem> Timeline { get; } = [];
+	public ObservableCollection<TimelineItem> Discussion { get; } = [];
+
+	public ObservableCollection<TimelineItem> History { get; } = [];
 
 	[ObservableProperty]
 	public partial string Title { get; set; }
 
 	[ObservableProperty]
 	public partial string Description { get; set; }
+
+	[ObservableProperty]
+	public partial string Design { get; set; }
+
+	[ObservableProperty]
+	public partial string Summary { get; set; }
+
+	[ObservableProperty]
+	public partial DateTimeOffset StatusSince { get; set; }
+
+	[ObservableProperty]
+	public partial string Session { get; set; }
 
 	[ObservableProperty]
 	public partial string Labels { get; set; }
@@ -58,6 +77,12 @@ public sealed partial class TaskDetailViewModel : ObservableObject
 
 	[ObservableProperty]
 	public partial string? ParentRef { get; set; }
+
+	[ObservableProperty]
+	public partial RegionChoice? Region { get; set; }
+
+	[ObservableProperty]
+	public partial bool HasRegions { get; set; }
 
 	[ObservableProperty]
 	public partial string? ClaimedBy { get; set; }
@@ -83,6 +108,18 @@ public sealed partial class TaskDetailViewModel : ObservableObject
 	[ObservableProperty]
 	public partial bool IsEditingDescription { get; set; }
 
+	[ObservableProperty]
+	public partial bool IsEditingDesign { get; set; }
+
+	[ObservableProperty]
+	public partial bool IsEditingSummary { get; set; }
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(IsDiscussionTab))]
+	public partial int ActivityTab { get; set; }
+
+	public bool IsDiscussionTab => ActivityTab == 0;
+
 	public bool Shows(string taskRef) =>
 		taskRef == Ref || taskRef == ParentRef || Subtasks.Any(subtask => subtask.Ref == taskRef) ||
 		Links.Any(link => link.TargetRef == taskRef);
@@ -97,16 +134,28 @@ public sealed partial class TaskDetailViewModel : ObservableObject
 				Title = task.Title;
 			if (!IsEditingDescription)
 				Description = task.Description;
+			if (!IsEditingDesign)
+				Design = task.Design;
+			if (!IsEditingSummary)
+				Summary = task.Summary;
+			StatusSince = detail.StatusSince;
+			Session = task.Session;
 			Labels = string.Join(", ", task.Labels);
 			Status = task.Status;
 			Priority = task.Priority;
 			ParentRef = task.ParentRef;
+			var regions = _main.RegionsOf(task.ProjectKey);
+			CollectionSync.Sync(Regions, [RegionChoice.None, .. regions.Select(region => new RegionChoice(region.Name))], (item, choice) => item == choice, choice => choice, (item, _) => item);
+			HasRegions = regions.Count > 0 || task.Region is not null;
+			Region = Regions.FirstOrDefault(choice => choice.Name == task.Region) ?? RegionChoice.None;
 			ClaimedBy = task.ClaimedBy;
 			CreatedAt = task.CreatedAt;
 			UpdatedAt = task.UpdatedAt;
 			Replace(Subtasks, detail.Subtasks);
 			Replace(Links, [.. detail.Links.Select(link => LinkRow.From(link, task.Ref))]);
-			CollectionSync.Sync(Timeline, TimelineItem.Build(detail), (item, source) => item == source, source => source, (item, _) => item);
+			var timeline = TimelineItem.Build(detail);
+			CollectionSync.Sync(Discussion, [.. timeline.Where(item => item.IsEntry)], (item, source) => item == source, source => source, (item, _) => item);
+			CollectionSync.Sync(History, [.. timeline.Where(item => !item.IsEntry)], (item, source) => item == source, source => source, (item, _) => item);
 		}
 		finally
 		{
@@ -114,29 +163,46 @@ public sealed partial class TaskDetailViewModel : ObservableObject
 		}
 	}
 
+	public void StartEditing(string field)
+	{
+		IsEditingDescription = field == nameof(Description);
+		IsEditingDesign = field == nameof(Design);
+		IsEditingSummary = field == nameof(Summary);
+	}
+
 	[RelayCommand]
 	private void CancelEdits()
 	{
 		Title = task.Title;
 		Description = task.Description;
-		IsEditingTitle = false;
-		IsEditingDescription = false;
+		Design = task.Design;
+		Summary = task.Summary;
+		StopEditing();
 	}
 
 	[RelayCommand]
 	public void CommitEdits()
 	{
-		IsEditingTitle = false;
-		IsEditingDescription = false;
+		StopEditing();
 		var labels = Labels.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 		var changes = new TaskChanges
 		{
 			Title = Title.Trim() == task.Title ? null : Title,
 			Description = Description.Trim() == task.Description ? null : Description,
+			Design = Design.Trim() == task.Design ? null : Design,
+			Summary = Summary.Trim() == task.Summary ? null : Summary,
 			Labels = labels.Order(StringComparer.OrdinalIgnoreCase).SequenceEqual(task.Labels, StringComparer.OrdinalIgnoreCase) ? null : labels
 		};
 		if (changes != new TaskChanges())
 			Update(changes);
+	}
+
+	private void StopEditing()
+	{
+		IsEditingTitle = false;
+		IsEditingDescription = false;
+		IsEditingDesign = false;
+		IsEditingSummary = false;
 	}
 
 	[RelayCommand]
@@ -170,6 +236,12 @@ public sealed partial class TaskDetailViewModel : ObservableObject
 			Update(new TaskChanges { Status = value });
 	}
 
+	partial void OnRegionChanged(RegionChoice? value)
+	{
+		if (!loading && value is not null)
+			Update(new TaskChanges { Region = value.Name ?? "" });
+	}
+
 	partial void OnPriorityChanged(Priority value)
 	{
 		if (!loading)
@@ -188,6 +260,13 @@ public sealed partial class TaskDetailViewModel : ObservableObject
 		foreach (var item in items)
 			target.Add(item);
 	}
+}
+
+public sealed record RegionChoice(string? Name)
+{
+	public static RegionChoice None { get; } = new((string?)null);
+
+	public override string ToString() => Name ?? "Unassigned";
 }
 
 public sealed record LinkRow(string Relation, string TargetRef)

@@ -21,7 +21,15 @@ public static class Glyphs
 
 	public static FuncValueConverter<int, bool> Positive { get; } = new(count => count > 0);
 
+	public static FuncValueConverter<bool, string> Disclosure { get; } = new(collapsed => collapsed ? "chevron-right" : "chevron-down");
+
+	public static FuncValueConverter<bool, string> ExpandTip { get; } = new(collapsed => collapsed ? "Expand" : "Collapse");
+
+	public static FuncValueConverter<string?, Uri?> Link { get; } = new(text => Uri.TryCreate(text, UriKind.Absolute, out var uri) ? uri : null);
+
 	public static FuncValueConverter<Enum, string> Label { get; } = new(value => value is null ? "" : DisplayNames.Of(value));
+
+	public static FuncValueConverter<DateTimeOffset, string> ClockTime { get; } = new(time => time.ToLocalTime().ToString("HH:mm"));
 
 	public static FuncValueConverter<DateTimeOffset, string> LocalTime { get; } = new(time =>
 	{

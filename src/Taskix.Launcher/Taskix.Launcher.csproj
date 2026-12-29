@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<RootNamespace>Taskix.Launcher</RootNamespace>
+		<ApplicationIcon>..\Taskix.App\Assets\taskix.ico</ApplicationIcon>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+	<ItemGroup>
+		<Compile Include="..\Shared\AppIdentity.cs" Link="AppIdentity.cs" />
+	</ItemGroup>
+</Project>

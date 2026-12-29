@@ -42,10 +42,11 @@ public sealed class PolishTests : IDisposable
 		window.UsePlacement(AppState.Load(path), path);
 		window.Show();
 		main.SelectedProject = main.Projects.Single(project => project.Key == "BBB");
+		main.Board.States.Single(state => state.Status == Status.Dropped).IsCollapsed = true;
 		window.Close();
 
 		var saved = AppState.Load(path);
-		Assert.Equal("BBB", saved.Project);
+		Assert.Equal(("BBB", "dropped"), (saved.Project, string.Join(",", saved.CollapsedColumns)));
 		Assert.Equal("BBB", new MainViewModel(Taskix, saved.Project).SelectedProject?.Key);
 		Assert.Equal("AAA", new MainViewModel(Taskix, "GONE").SelectedProject?.Key);
 		File.WriteAllText(path, "{ not json");
@@ -82,7 +83,7 @@ public sealed class PolishTests : IDisposable
 		clock.Advance();
 		taskix.UpdateTask(Agent, "TSK-3", new TaskChanges { Title = "Finished 3, revisited" });
 		var main = new MainViewModel(taskix);
-		var done = main.Board.Columns.Single(column => column.Status == Status.Done);
+		var done = main.Board.Cells.Single(column => column.Status == Status.Done);
 
 		Assert.Equal((25, 20, "Show all (25)"), (done.Count, done.Cards.Count, done.ToggleText));
 		Assert.Equal(["TSK-3", "TSK-25", "TSK-24"], done.Cards.Take(3).Select(card => card.Task.Ref));
@@ -93,7 +94,7 @@ public sealed class PolishTests : IDisposable
 		done.ToggleAllCommand.Execute(null);
 		main.Board.Filter = "Finished 1";
 		Assert.Equal((12, null), (done.Cards.Count, done.ToggleText));
-		Assert.Null(main.Board.Columns.Single(column => column.Status == Status.Backlog).ToggleText);
+		Assert.Null(main.Board.Cells.Single(column => column.Status == Status.Backlog).ToggleText);
 	}
 
 	[Fact]

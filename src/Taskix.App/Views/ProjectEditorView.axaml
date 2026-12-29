@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Taskix.App.ViewModels"
+             xmlns:controls="using:Taskix.App.Controls"
+             xmlns:md="using:Taskix.App.Markdown"
+             x:Class="Taskix.App.Views.ProjectEditorView"
+             x:DataType="vm:ProjectEditorViewModel">
+	<DockPanel>
+		<Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="16,12,10,0">
+			<controls:Octicon Kind="gear" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,8,0" />
+			<TextBlock Grid.Column="1" Text="Project" Classes="muted" VerticalAlignment="Center" />
+			<Button Grid.Column="2" Classes="flat" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseDetailCommand}">
+				<controls:Octicon Kind="x" Foreground="{DynamicResource MutedTextBrush}" />
+			</Button>
+		</Grid>
+
+		<ScrollViewer>
+			<StackPanel Margin="16,8,16,16" Spacing="18">
+				<TextBox x:Name="NameBox" Text="{Binding Name}" FontSize="20" FontWeight="SemiBold" LostFocus="EditLostFocus">
+					<TextBox.KeyBindings>
+						<KeyBinding Gesture="Enter" Command="{Binding CommitEditsCommand}" />
+						<KeyBinding Gesture="Escape" Command="{Binding CancelEditsCommand}" />
+					</TextBox.KeyBindings>
+				</TextBox>
+
+				<StackPanel>
+					<TextBlock Classes="section" Text="Key" />
+					<StackPanel Orientation="Horizontal" Spacing="12">
+						<TextBox x:Name="KeyBox" Text="{Binding Key}" Width="120" MaxLength="10" LostFocus="EditLostFocus">
+							<TextBox.KeyBindings>
+								<KeyBinding Gesture="Enter" Command="{Binding CommitEditsCommand}" />
+								<KeyBinding Gesture="Escape" Command="{Binding CancelEditsCommand}" />
+							</TextBox.KeyBindings>
+						</TextBox>
+						<TextBlock Classes="caption" VerticalAlignment="Center"
+						           IsVisible="{Binding Formerly, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+						           Text="{Binding Formerly}" />
+					</StackPanel>
+				</StackPanel>
+
+				<Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<controls:Octicon Kind="alert" Tone="Red" VerticalAlignment="Top" Margin="0,1,8,0" />
+					<TextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" />
+				</Grid>
+
+				<StackPanel>
+					<Grid ColumnDefinitions="*,Auto">
+						<TextBlock Classes="section" Text="Context" VerticalAlignment="Center" />
+						<Button Grid.Column="1" Classes="flat" Click="EditContextClicked" ToolTip.Tip="Edit" IsVisible="{Binding !IsEditingContext}">
+							<controls:Octicon Kind="pencil" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+						</Button>
+					</Grid>
+					<md:MarkdownView Markdown="{Binding Context}" IsVisible="{Binding !IsEditingContext}" />
+					<TextBox x:Name="ContextBox" Text="{Binding Context}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="160"
+					         IsVisible="{Binding IsEditingContext}" LostFocus="EditLostFocus">
+						<TextBox.KeyBindings>
+							<KeyBinding Gesture="Escape" Command="{Binding CancelEditsCommand}" />
+						</TextBox.KeyBindings>
+					</TextBox>
+				</StackPanel>
+
+				<StackPanel>
+					<Grid ColumnDefinitions="*,Auto">
+						<TextBlock Classes="section" Text="Folders" VerticalAlignment="Center" />
+						<Button Grid.Column="1" Classes="flat" Click="AddFolderClicked" ToolTip.Tip="Add folder">
+							<controls:Octicon Kind="plus" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+						</Button>
+					</Grid>
+					<ItemsControl ItemsSource="{Binding Folders}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="x:String">
+								<Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,2">
+									<controls:Octicon Kind="file-directory" Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+									<SelectableTextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" VerticalAlignment="Center" />
+									<Button Grid.Column="2" Classes="flat" ToolTip.Tip="Remove"
+									        Command="{Binding $parent[UserControl].((vm:ProjectEditorViewModel)DataContext).RemoveFolderCommand}"
+									        CommandParameter="{Binding}">
+										<controls:Octicon Kind="x" Width="12" Height="12" Foreground="{DynamicResource MutedTextBrush}" />
+									</Button>
+								</Grid>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</StackPanel>
+		</ScrollViewer>
+	</DockPanel>
+</UserControl>

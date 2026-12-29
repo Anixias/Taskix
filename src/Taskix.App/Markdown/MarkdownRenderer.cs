@@ -33,6 +33,8 @@ public static partial class MarkdownRenderer
 		return Blocks(document, links);
 	}
 
+	public static string Escape(string text) => MarkdownSpecial().Replace(text, @"\$0");
+
 	public static void RenderInline(InlineCollection target, string markdown)
 	{
 		target.Clear();
@@ -230,6 +232,9 @@ public static partial class MarkdownRenderer
 			CodeInline code => code.Content,
 			_ => ""
 		}));
+
+	[GeneratedRegex(@"[\\`*_{}\[\]()#+\-.!|<>~]")]
+	private static partial Regex MarkdownSpecial();
 
 	[GeneratedRegex(@"\b([A-Z][A-Z0-9]{1,9})-(\d+)\b")]
 	private static partial Regex TaskRef();

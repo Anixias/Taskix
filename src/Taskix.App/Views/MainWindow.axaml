@@ -4,6 +4,7 @@
         xmlns:views="using:Taskix.App.Views"
         xmlns:controls="using:Taskix.App.Controls"
         xmlns:md="using:Taskix.App.Markdown"
+        xmlns:app="using:Taskix.App"
         x:Class="Taskix.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         md:MarkdownView.TaskLinks="{Binding}"
@@ -15,9 +16,33 @@
 		<Style Selector="StackPanel#PART_OverlayPanel">
 			<Setter Property="Margin" Value="0,0,-2,0" />
 		</Style>
+		<Style Selector="TabStrip#Pages TabStripItem">
+			<Setter Property="FontSize" Value="14" />
+			<Setter Property="MinHeight" Value="30" />
+			<Setter Property="Padding" Value="6,0" />
+		</Style>
 		<Style Selector="ListBox#ProjectList ListBoxItem">
 			<Setter Property="CornerRadius" Value="6" />
 			<Setter Property="Margin" Value="8,1" />
+			<Setter Property="Padding" Value="0,6,10,7" />
+		</Style>
+		<Style Selector="ListBox#ProjectList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource SelectedItemBrush}" />
+		</Style>
+		<Style Selector="ListBox#ProjectList ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource SelectedItemBrush}" />
+		</Style>
+		<Style Selector="ListBox#ProjectList ListBoxItem:selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+			<Setter Property="Background" Value="{DynamicResource SelectedItemBrush}" />
+		</Style>
+		<Style Selector="Border.selectionEdge">
+			<Setter Property="Width" Value="3" />
+			<Setter Property="CornerRadius" Value="2" />
+			<Setter Property="Margin" Value="0,2,7,2" />
+			<Setter Property="Background" Value="Transparent" />
+		</Style>
+		<Style Selector="ListBoxItem:selected Border.selectionEdge">
+			<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
 		</Style>
 	</Window.Styles>
 
@@ -64,11 +89,16 @@
 				<ListBox x:Name="ProjectList" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}" Background="Transparent">
 					<ListBox.ItemTemplate>
 						<DataTemplate x:DataType="vm:ProjectItem">
-							<Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Project.Description}">
-								<Border Background="{DynamicResource LabelChipBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center">
+							<Grid ColumnDefinitions="Auto,Auto,*,Auto" ToolTip.Tip="{Binding Project.Description}">
+								<Border Classes="selectionEdge" />
+								<Border Grid.Column="1" Background="{DynamicResource LabelChipBrush}" CornerRadius="4" Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center">
 									<TextBlock Text="{Binding Key}" FontSize="11" FontWeight="SemiBold" />
 								</Border>
-								<TextBlock Grid.Column="1" Text="{Binding Project.Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+								<TextBlock Grid.Column="2" Text="{Binding Project.Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+								<Border Grid.Column="3" Classes="badge" VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="Open questions"
+								        IsVisible="{Binding OpenQuestions, Converter={x:Static app:Glyphs.Positive}}">
+									<TextBlock Text="{Binding OpenQuestions}" />
+								</Border>
 							</Grid>
 						</DataTemplate>
 					</ListBox.ItemTemplate>
@@ -77,12 +107,114 @@
 
 			<Border Grid.Column="1" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource PaneEdgeBrush}"
 			        BorderThickness="1,1,0,0" CornerRadius="8,0,0,0">
-				<views:BoardView />
+				<DockPanel>
+					<Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,*" Margin="18,10,18,6">
+						<StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+							<TextBlock Text="{Binding SelectedProject.Project.Name, FallbackValue=''}" FontSize="20" FontWeight="SemiBold" />
+							<TextBlock Text="{Binding SelectedProject.Key, FallbackValue=''}" Classes="muted" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+							<Button x:Name="EditProjectButton" Classes="flat" VerticalAlignment="Center" ToolTip.Tip="Edit project"
+							        Command="{Binding EditProjectCommand}"
+							        IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
+								<controls:Octicon Kind="pencil" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+							</Button>
+						</StackPanel>
+						<TabStrip x:Name="Pages" Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center" SelectedIndex="{Binding PageIndex}">
+							<TabStripItem Content="Board" />
+							<TabStripItem>
+								<StackPanel Orientation="Horizontal" Spacing="6">
+									<TextBlock Text="Review" VerticalAlignment="Center" />
+									<Border Classes="badge" VerticalAlignment="Center"
+									        IsVisible="{Binding Review.Cards.Count, Converter={x:Static app:Glyphs.Positive}}">
+										<TextBlock Text="{Binding Review.Cards.Count}" />
+									</Border>
+								</StackPanel>
+							</TabStripItem>
+							<TabStripItem>
+								<StackPanel Orientation="Horizontal" Spacing="6">
+									<TextBlock Text="Questions" VerticalAlignment="Center" />
+									<Border Classes="badge" VerticalAlignment="Center"
+									        IsVisible="{Binding SelectedProject.OpenQuestions, Converter={x:Static app:Glyphs.Positive}, FallbackValue=False}">
+										<TextBlock Text="{Binding SelectedProject.OpenQuestions, FallbackValue=''}" />
+									</Border>
+								</StackPanel>
+							</TabStripItem>
+							<TabStripItem Content="History" />
+							<TabStripItem Content="Knowledge" />
+						</TabStrip>
+						<Grid Grid.Column="2" ColumnDefinitions="Auto,6,2*,8,3*" MaxWidth="500" Margin="12,0,0,0" HorizontalAlignment="Stretch"
+						      VerticalAlignment="Center" IsVisible="{Binding IsBoardPage}">
+							<Button x:Name="NewRegionButton" Classes="flat" ToolTip.Tip="New region"
+							        IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
+								<controls:Octicon Kind="rows" Foreground="{DynamicResource MutedTextBrush}" />
+								<Button.Flyout>
+									<Flyout Placement="BottomEdgeAlignedRight">
+										<Panel DataContext="{Binding Board}">
+										<StackPanel Width="320" Spacing="8" x:DataType="vm:BoardViewModel">
+											<TextBlock Classes="section" Text="New region" />
+											<TextBox x:Name="NewRegionNameBox" Text="{Binding NewRegionName}" PlaceholderText="Name" />
+											<TextBox Text="{Binding NewRegionDescription}" PlaceholderText="Description" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+											<Grid ColumnDefinitions="Auto,*" IsVisible="{Binding NewRegionError, Converter={x:Static ObjectConverters.IsNotNull}}">
+												<controls:Octicon Kind="alert" Tone="Red" VerticalAlignment="Top" Margin="0,1,8,0" />
+												<TextBlock Grid.Column="1" Text="{Binding NewRegionError}" TextWrapping="Wrap" />
+											</Grid>
+											<Button Content="Create" IsDefault="True" HorizontalAlignment="Right" Click="CreateRegionClicked" />
+										</StackPanel>
+										</Panel>
+									</Flyout>
+								</Button.Flyout>
+							</Button>
+							<TextBox Grid.Column="2" Text="{Binding Board.Filter}" PlaceholderText="Filter">
+								<TextBox.InnerLeftContent>
+									<controls:Octicon Kind="search" Foreground="{DynamicResource MutedTextBrush}" Margin="8,0,0,0" />
+								</TextBox.InnerLeftContent>
+							</TextBox>
+							<TextBox Grid.Column="4" x:Name="NewTaskBox" Text="{Binding NewTaskTitle}" PlaceholderText="New task"
+							         IsEnabled="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
+								<TextBox.InnerLeftContent>
+									<controls:Octicon Kind="plus" Foreground="{DynamicResource MutedTextBrush}" Margin="8,0,0,0" />
+								</TextBox.InnerLeftContent>
+								<TextBox.KeyBindings>
+									<KeyBinding Gesture="Enter" Command="{Binding CreateTaskCommand}" />
+								</TextBox.KeyBindings>
+							</TextBox>
+						</Grid>
+					</Grid>
+
+					<Border DockPanel.Dock="Top" Background="{DynamicResource ErrorBrush}" CornerRadius="6" Margin="18,2,18,6" Padding="10,6"
+					        IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+						<Grid ColumnDefinitions="Auto,*,Auto">
+							<controls:Octicon Kind="alert" Tone="Red" Margin="0,0,8,0" />
+							<TextBlock Grid.Column="1" Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center" />
+							<Button Grid.Column="2" Classes="flat" Command="{Binding DismissErrorCommand}">
+								<controls:Octicon Kind="x" Foreground="{DynamicResource MutedTextBrush}" />
+							</Button>
+						</Grid>
+					</Border>
+
+					<Panel>
+						<views:BoardView IsVisible="{Binding IsBoardPage}" />
+						<Panel IsVisible="{Binding IsReviewPage}">
+							<views:ReviewView DataContext="{Binding Review}" />
+						</Panel>
+						<Panel IsVisible="{Binding IsHistoryPage}">
+							<views:HistoryView DataContext="{Binding History}" />
+						</Panel>
+						<Panel IsVisible="{Binding IsQuestionsPage}">
+							<views:QuestionsView DataContext="{Binding Questions}" />
+						</Panel>
+						<Panel IsVisible="{Binding IsKnowledgePage}">
+							<views:KnowledgeView DataContext="{Binding Knowledge}" />
+						</Panel>
+					</Panel>
+				</DockPanel>
 			</Border>
 
 			<Border Grid.Column="2" Width="420" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource PaneEdgeBrush}"
-			        BorderThickness="1,1,0,0" IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}">
-				<views:TaskDetailView DataContext="{Binding Detail}" />
+			        BorderThickness="1,1,0,0" IsVisible="{Binding IsSidePaneOpen}">
+				<Panel>
+					<views:TaskDetailView DataContext="{Binding Detail}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).Detail, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+					<views:ProjectEditorView DataContext="{Binding ProjectEditor}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ProjectEditor, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+				</Panel>
 			</Border>
 		</Grid>
 	</Grid>

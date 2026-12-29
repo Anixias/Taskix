@@ -16,6 +16,13 @@
 			<Setter Property="Background" Value="Transparent" />
 			<Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
 		</Style>
+		<Style Selector="Border.state">
+			<Setter Property="Background" Value="{DynamicResource CardBrush}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="8" />
+			<Setter Property="Padding" Value="12,10" />
+		</Style>
 		<Style Selector="TextBlock.field">
 			<Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
 			<Setter Property="VerticalAlignment" Value="Center" />
@@ -28,17 +35,61 @@
 			<Setter Property="HorizontalAlignment" Value="Stretch" />
 			<Setter Property="HorizontalContentAlignment" Value="Left" />
 		</Style>
-		<Style Selector="Border.entry">
-			<Setter Property="Background" Value="{DynamicResource CardBrush}" />
-			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}" />
-			<Setter Property="BorderThickness" Value="1" />
-			<Setter Property="CornerRadius" Value="6" />
-			<Setter Property="Padding" Value="10,8" />
+		<Style Selector="TabStrip#ActivityTabs TabStripItem">
+			<Setter Property="FontSize" Value="14" />
+			<Setter Property="MinHeight" Value="28" />
+			<Setter Property="Padding" Value="0,0,18,0" />
 		</Style>
-		<Style Selector="Border.entry.retracted">
-			<Setter Property="Opacity" Value="0.55" />
+		<Style Selector="ComboBox.compact">
+			<Setter Property="Background" Value="Transparent" />
+			<Setter Property="BorderBrush" Value="Transparent" />
 		</Style>
 	</UserControl.Styles>
+
+	<UserControl.Resources>
+		<DataTemplate x:Key="TimelineTemplate" x:DataType="vm:TimelineItem">
+			<Panel Margin="0,0,0,8">
+				<Border Classes="entry" Classes.retracted="{Binding Entry.IsRetracted, FallbackValue=False}" IsVisible="{Binding IsEntry}">
+					<StackPanel Spacing="6">
+						<Grid ColumnDefinitions="Auto,Auto,*,Auto">
+							<controls:Octicon Kind="{Binding Entry.Kind, Converter={x:Static app:Glyphs.EntryKindGlyph}, FallbackValue='note'}"
+							                  Tone="{Binding Entry.Kind, Converter={x:Static app:Glyphs.EntryKindTone}, FallbackValue='Neutral'}" Margin="0,0,8,0" />
+							<TextBlock Grid.Column="1" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center"
+							           Text="{Binding Entry.Kind, Converter={x:Static app:Glyphs.Label}, FallbackValue=''}" />
+							<TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+								<Run Text="{Binding Entry.Ref, FallbackValue=''}" />
+								<Run Text="·" />
+								<Run Text="{Binding Actor}" />
+								<Run Text="·" />
+								<Run Text="{Binding At, Converter={x:Static app:Glyphs.LocalTime}}" />
+							</TextBlock>
+							<Button Grid.Column="3" Classes="flat" ToolTip.Tip="Reply"
+							        Command="{Binding $parent[UserControl].((vm:TaskDetailViewModel)DataContext).ReplyCommand}"
+							        CommandParameter="{Binding Entry}">
+								<controls:Octicon Kind="reply" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+							</Button>
+						</Grid>
+						<TextBlock Classes="caption" TextWrapping="Wrap"
+						           IsVisible="{Binding Entry.IsRetracted, FallbackValue=False}"
+						           Text="{Binding Entry.RetractedReason, StringFormat='Retracted: {0}', FallbackValue=''}" />
+						<md:MarkdownView Markdown="{Binding Entry.Body, FallbackValue=''}" />
+						<TextBlock Classes="caption" IsVisible="{Binding Entry.ReplyTo, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+						           Text="{Binding Entry.ReplyTo, StringFormat='Reply to E{0}', FallbackValue=''}" />
+					</StackPanel>
+				</Border>
+				<Grid ColumnDefinitions="Auto,*" IsVisible="{Binding !IsEntry}" Margin="4,0,0,0">
+					<controls:Octicon Kind="{Binding Actor, Converter={x:Static app:Glyphs.ActorKind}}" Width="12" Height="12"
+					                  Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Top" Margin="0,2,8,0" />
+					<TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap">
+						<Run Text="{Binding Actor}" FontWeight="SemiBold" />
+						<Run Text="{Binding Change}" />
+						<Run Text="·" />
+						<Run Text="{Binding At, Converter={x:Static app:Glyphs.LocalTime}}" />
+					</TextBlock>
+				</Grid>
+			</Panel>
+		</DataTemplate>
+	</UserControl.Resources>
 
 	<DockPanel>
 		<Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="16,12,10,0">
@@ -96,22 +147,19 @@
 					</TextBox>
 				</Panel>
 
-				<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="6,0,0,0" RowSpacing="8">
-					<TextBlock Classes="field" Text="Status" />
-					<ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}" MinWidth="170">
+				<Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="6,-8,0,0">
+					<ComboBox Classes="compact" ItemsSource="{Binding Regions}" SelectedItem="{Binding Region}" MaxWidth="170" ToolTip.Tip="Region"
+					          IsVisible="{Binding HasRegions}">
 						<ComboBox.ItemTemplate>
-							<DataTemplate x:DataType="core:Status">
+							<DataTemplate x:DataType="vm:RegionChoice">
 								<StackPanel Orientation="Horizontal" Spacing="8">
-									<controls:Octicon Kind="{Binding Converter={x:Static app:Glyphs.StatusKind}}"
-									                  Tone="{Binding Converter={x:Static app:Glyphs.StatusTone}}" />
-									<TextBlock Text="{Binding Converter={x:Static app:Glyphs.Label}}" />
+									<controls:Octicon Kind="rows" Foreground="{DynamicResource MutedTextBrush}" />
+									<TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
 								</StackPanel>
 							</DataTemplate>
 						</ComboBox.ItemTemplate>
 					</ComboBox>
-
-					<TextBlock Grid.Row="1" Grid.Column="0" Classes="field" Text="Priority" />
-					<ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" MinWidth="170">
+					<ComboBox Grid.Column="1" Classes="compact" ItemsSource="{Binding Priorities}" SelectedItem="{Binding Priority}" MinWidth="120" ToolTip.Tip="Priority">
 						<ComboBox.ItemTemplate>
 							<DataTemplate x:DataType="core:Priority">
 								<StackPanel Orientation="Horizontal" Spacing="8">
@@ -124,9 +172,7 @@
 							</DataTemplate>
 						</ComboBox.ItemTemplate>
 					</ComboBox>
-
-					<TextBlock Grid.Row="2" Grid.Column="0" Classes="field" Text="Labels" />
-					<TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Labels}" LostFocus="EditLostFocus">
+					<TextBox Grid.Column="2" Classes="plain" Margin="6,0,0,0" Text="{Binding Labels}" PlaceholderText="Labels" LostFocus="EditLostFocus">
 						<TextBox.InnerLeftContent>
 							<controls:Octicon Kind="tag" Foreground="{DynamicResource MutedTextBrush}" Margin="8,0,0,0" />
 						</TextBox.InnerLeftContent>
@@ -134,19 +180,7 @@
 							<KeyBinding Gesture="Enter" Command="{Binding CommitEditsCommand}" />
 						</TextBox.KeyBindings>
 					</TextBox>
-
-					<TextBlock Grid.Row="3" Grid.Column="0" Classes="field" Text="Claimed by"
-					           IsVisible="{Binding ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}" />
-					<StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8"
-					            IsVisible="{Binding ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}">
-						<controls:Octicon Tone="Blue" Kind="{Binding ClaimedBy, Converter={x:Static app:Glyphs.ActorKind}}" VerticalAlignment="Center" />
-						<SelectableTextBlock Text="{Binding ClaimedBy}" VerticalAlignment="Center" />
-						<Button Content="Release" Command="{Binding ReleaseCommand}" />
-					</StackPanel>
-
-					<TextBlock Grid.Row="4" Grid.Column="0" Classes="field" Text="Parent"
-					           IsVisible="{Binding ParentRef, Converter={x:Static ObjectConverters.IsNotNull}}" />
-					<Button Grid.Row="4" Grid.Column="1" Classes="link" HorizontalAlignment="Left"
+					<Button Grid.Column="3" Classes="link" HorizontalAlignment="Right" Margin="6,0,0,0" ToolTip.Tip="Parent"
 					        IsVisible="{Binding ParentRef, Converter={x:Static ObjectConverters.IsNotNull}}"
 					        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenCommand}" CommandParameter="{Binding ParentRef}">
 						<StackPanel Orientation="Horizontal" Spacing="6">
@@ -156,16 +190,102 @@
 					</Button>
 				</Grid>
 
+				<Border Classes="state" Margin="6,0,0,0">
+					<Grid ColumnDefinitions="*,Auto">
+						<StackPanel VerticalAlignment="Center">
+							<Button x:Name="StatusButton" Classes="flat" HorizontalAlignment="Left" Padding="6,4" Margin="-6,-4,0,0" ToolTip.Tip="Change status">
+								<Grid ColumnDefinitions="Auto,Auto,Auto">
+									<controls:Octicon Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Center"
+									                  Kind="{Binding Status, Converter={x:Static app:Glyphs.StatusKind}}"
+									                  Tone="{Binding Status, Converter={x:Static app:Glyphs.StatusTone}}" />
+									<TextBlock Grid.Column="1" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center">
+										<Run Text="{Binding Status, Converter={x:Static app:Glyphs.Label}}" />
+										<Run Text="since" FontWeight="Normal" Foreground="{DynamicResource MutedTextBrush}" FontSize="13" />
+										<Run Text="{Binding StatusSince, Converter={x:Static app:Glyphs.LocalTime}}" FontWeight="Normal" Foreground="{DynamicResource MutedTextBrush}" FontSize="13" />
+									</TextBlock>
+									<controls:Octicon Grid.Column="2" Kind="chevron-down" Width="14" Height="14" Margin="8,0,0,0" VerticalAlignment="Center"
+									                  Foreground="{DynamicResource MutedTextBrush}" />
+								</Grid>
+								<Button.Flyout>
+									<Flyout Placement="BottomEdgeAlignedLeft">
+										<ListBox x:Name="StatusList" ItemsSource="{Binding Statuses}" SelectedItem="{Binding Status}" Tapped="StatusPicked" MinWidth="180">
+											<ListBox.ItemTemplate>
+												<DataTemplate x:DataType="core:Status">
+													<StackPanel Orientation="Horizontal" Spacing="8">
+														<controls:Octicon Kind="{Binding Converter={x:Static app:Glyphs.StatusKind}}"
+														                  Tone="{Binding Converter={x:Static app:Glyphs.StatusTone}}" />
+														<TextBlock Text="{Binding Converter={x:Static app:Glyphs.Label}}" />
+													</StackPanel>
+												</DataTemplate>
+											</ListBox.ItemTemplate>
+										</ListBox>
+									</Flyout>
+								</Button.Flyout>
+							</Button>
+							<HyperlinkButton Classes="markdownLink" Margin="0,4,0,0" HorizontalAlignment="Left"
+							                 NavigateUri="{Binding Session, Converter={x:Static app:Glyphs.Link}}"
+							                 IsVisible="{Binding Session, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+								<StackPanel Orientation="Horizontal" Spacing="6">
+									<controls:Octicon Kind="comment-discussion" Width="14" Height="14" Foreground="{DynamicResource AccentBrush}" />
+									<TextBlock Text="Open session" />
+								</StackPanel>
+							</HyperlinkButton>
+							<StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0"
+							            IsVisible="{Binding ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}">
+								<controls:Octicon Width="14" Height="14" Tone="Blue" VerticalAlignment="Center"
+								                  Kind="{Binding ClaimedBy, Converter={x:Static app:Glyphs.ActorKind}}" />
+								<SelectableTextBlock Text="{Binding ClaimedBy}" Classes="caption" VerticalAlignment="Center" />
+							</StackPanel>
+						</StackPanel>
+						<Button Grid.Column="1" Content="Release" Command="{Binding ReleaseCommand}" VerticalAlignment="Center"
+						        IsVisible="{Binding ClaimedBy, Converter={x:Static ObjectConverters.IsNotNull}}" />
+					</Grid>
+				</Border>
+
+				<StackPanel Margin="6,0,0,0">
+					<Grid ColumnDefinitions="*,Auto">
+						<TextBlock Classes="section" Text="Summary" VerticalAlignment="Center" />
+						<Button Grid.Column="1" Classes="flat" Click="EditSectionClicked" Tag="Summary" ToolTip.Tip="Edit"
+						        IsVisible="{Binding !IsEditingSummary}">
+							<controls:Octicon Kind="pencil" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+						</Button>
+					</Grid>
+					<md:MarkdownView Markdown="{Binding Summary}" IsVisible="{Binding !IsEditingSummary}" />
+					<TextBox x:Name="SummaryBox" Text="{Binding Summary}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100"
+					         IsVisible="{Binding IsEditingSummary}" LostFocus="EditLostFocus">
+						<TextBox.KeyBindings>
+							<KeyBinding Gesture="Escape" Command="{Binding CancelEditsCommand}" />
+						</TextBox.KeyBindings>
+					</TextBox>
+				</StackPanel>
+
+				<StackPanel Margin="6,0,0,0">
+					<Grid ColumnDefinitions="*,Auto">
+						<TextBlock Classes="section" Text="Design" VerticalAlignment="Center" />
+						<Button Grid.Column="1" Classes="flat" Click="EditSectionClicked" Tag="Design" ToolTip.Tip="Edit"
+						        IsVisible="{Binding !IsEditingDesign}">
+							<controls:Octicon Kind="pencil" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
+						</Button>
+					</Grid>
+					<md:MarkdownView Markdown="{Binding Design}" IsVisible="{Binding !IsEditingDesign}" />
+					<TextBox x:Name="DesignBox" Text="{Binding Design}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140"
+					         IsVisible="{Binding IsEditingDesign}" LostFocus="EditLostFocus">
+						<TextBox.KeyBindings>
+							<KeyBinding Gesture="Escape" Command="{Binding CancelEditsCommand}" />
+						</TextBox.KeyBindings>
+					</TextBox>
+				</StackPanel>
+
 				<StackPanel Margin="6,0,0,0">
 					<Grid ColumnDefinitions="*,Auto">
 						<TextBlock Classes="section" Text="Description" VerticalAlignment="Center" />
-						<Button Grid.Column="1" Classes="flat" Click="EditDescriptionClicked" ToolTip.Tip="Edit"
+						<Button Grid.Column="1" Classes="flat" Click="EditSectionClicked" Tag="Description" ToolTip.Tip="Edit"
 						        IsVisible="{Binding !IsEditingDescription}">
 							<controls:Octicon Kind="pencil" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
 						</Button>
 					</Grid>
 					<md:MarkdownView Markdown="{Binding Description}" IsVisible="{Binding !IsEditingDescription}" />
-					<TextBox x:Name="DescriptionBox" Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120"
+					<TextBox x:Name="DescriptionBox" Text="{Binding Description}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="100"
 					         IsVisible="{Binding IsEditingDescription}" LostFocus="EditLostFocus">
 						<TextBox.KeyBindings>
 							<KeyBinding Gesture="Escape" Command="{Binding CancelEditsCommand}" />
@@ -208,54 +328,23 @@
 					</ItemsControl>
 				</StackPanel>
 
-				<StackPanel Margin="6,0,0,0">
-					<TextBlock Classes="section" Text="Timeline" />
-					<ItemsControl ItemsSource="{Binding Timeline}">
-						<ItemsControl.ItemTemplate>
-							<DataTemplate x:DataType="vm:TimelineItem">
-								<Panel Margin="0,0,0,8">
-									<Border Classes="entry" Classes.retracted="{Binding Entry.IsRetracted, FallbackValue=False}" IsVisible="{Binding IsEntry}">
-										<StackPanel Spacing="6">
-											<Grid ColumnDefinitions="Auto,Auto,*,Auto">
-												<controls:Octicon Kind="{Binding Entry.Kind, Converter={x:Static app:Glyphs.EntryKindGlyph}, FallbackValue='note'}"
-												                  Tone="{Binding Entry.Kind, Converter={x:Static app:Glyphs.EntryKindTone}, FallbackValue='Neutral'}" Margin="0,0,8,0" />
-												<TextBlock Grid.Column="1" FontWeight="SemiBold" Margin="0,0,8,0" VerticalAlignment="Center"
-												           Text="{Binding Entry.Kind, Converter={x:Static app:Glyphs.Label}, FallbackValue=''}" />
-												<TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-													<Run Text="{Binding Entry.Ref, FallbackValue=''}" />
-													<Run Text="·" />
-													<Run Text="{Binding Actor}" />
-													<Run Text="·" />
-													<Run Text="{Binding At, Converter={x:Static app:Glyphs.LocalTime}}" />
-												</TextBlock>
-												<Button Grid.Column="3" Classes="flat" ToolTip.Tip="Reply"
-												        Command="{Binding $parent[UserControl].((vm:TaskDetailViewModel)DataContext).ReplyCommand}"
-												        CommandParameter="{Binding Entry}">
-													<controls:Octicon Kind="reply" Width="14" Height="14" Foreground="{DynamicResource MutedTextBrush}" />
-												</Button>
-											</Grid>
-											<TextBlock Classes="caption" TextWrapping="Wrap"
-											           IsVisible="{Binding Entry.IsRetracted, FallbackValue=False}"
-											           Text="{Binding Entry.RetractedReason, StringFormat='Retracted: {0}', FallbackValue=''}" />
-											<md:MarkdownView Markdown="{Binding Entry.Body, FallbackValue=''}" />
-											<TextBlock Classes="caption" IsVisible="{Binding Entry.ReplyTo, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
-											           Text="{Binding Entry.ReplyTo, StringFormat='Reply to E{0}', FallbackValue=''}" />
-										</StackPanel>
-									</Border>
-									<Grid ColumnDefinitions="Auto,*" IsVisible="{Binding !IsEntry}" Margin="4,0,0,0">
-										<controls:Octicon Kind="{Binding Actor, Converter={x:Static app:Glyphs.ActorKind}}" Width="12" Height="12"
-										                  Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Top" Margin="0,2,8,0" />
-										<TextBlock Grid.Column="1" Classes="caption" TextWrapping="Wrap">
-											<Run Text="{Binding Actor}" FontWeight="SemiBold" />
-											<Run Text="{Binding Change}" />
-											<Run Text="·" />
-											<Run Text="{Binding At, Converter={x:Static app:Glyphs.LocalTime}}" />
-										</TextBlock>
-									</Grid>
-								</Panel>
-							</DataTemplate>
-						</ItemsControl.ItemTemplate>
-					</ItemsControl>
+				<StackPanel Margin="6,0,0,0" Spacing="10">
+					<TabStrip x:Name="ActivityTabs" SelectedIndex="{Binding ActivityTab}">
+						<TabStripItem>
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<TextBlock Text="Discussion" />
+								<TextBlock Text="{Binding Discussion.Count}" Classes="muted" />
+							</StackPanel>
+						</TabStripItem>
+						<TabStripItem>
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<TextBlock Text="History" />
+								<TextBlock Text="{Binding History.Count}" Classes="muted" />
+							</StackPanel>
+						</TabStripItem>
+					</TabStrip>
+					<ItemsControl ItemsSource="{Binding Discussion}" ItemTemplate="{StaticResource TimelineTemplate}" IsVisible="{Binding IsDiscussionTab}" />
+					<ItemsControl ItemsSource="{Binding History}" ItemTemplate="{StaticResource TimelineTemplate}" IsVisible="{Binding !IsDiscussionTab}" />
 				</StackPanel>
 
 				<TextBlock Classes="caption" Margin="6,0,0,0">

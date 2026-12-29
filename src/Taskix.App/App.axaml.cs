@@ -16,7 +16,7 @@ public sealed class App : Application
 		if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
 		{
 			var state = AppState.Load(AppState.DefaultPath);
-			var window = new MainWindow { DataContext = new MainViewModel(new TaskixService(new Database(TaskixPaths.DatabasePath)), state.Project) };
+			var window = new MainWindow { DataContext = new MainViewModel(new TaskixService(new Database(TaskixPaths.DatabasePath)), state.Project, state.CollapsedColumns) };
 			window.UsePlacement(state, AppState.DefaultPath);
 			desktop.MainWindow = window;
 		}

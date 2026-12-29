@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Taskix.App.ViewModels"
+             xmlns:app="using:Taskix.App"
+             xmlns:md="using:Taskix.App.Markdown"
+             xmlns:controls="using:Taskix.App.Controls"
+             x:Class="Taskix.App.Views.ReviewView"
+             x:DataType="vm:ReviewViewModel">
+	<ScrollViewer>
+		<ItemsControl ItemsSource="{Binding Cards}" Margin="18,8,18,18" MaxWidth="1100" HorizontalAlignment="Left">
+			<ItemsControl.ItemTemplate>
+				<DataTemplate x:DataType="vm:ReviewCard">
+					<Border Classes="entry" Margin="0,0,0,12" Padding="14,12">
+						<StackPanel Spacing="12">
+							<Grid ColumnDefinitions="Auto,Auto,*,Auto">
+								<controls:Octicon Kind="{Binding Task.Status, Converter={x:Static app:Glyphs.StatusKind}}"
+								                  Tone="{Binding Task.Status, Converter={x:Static app:Glyphs.StatusTone}}" VerticalAlignment="Center" Margin="0,0,8,0" />
+								<HyperlinkButton Grid.Column="1" Classes="markdownLink" Content="{Binding Task.Ref}" VerticalAlignment="Center" Margin="0,0,8,0"
+								                 Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Task.Ref}" />
+								<md:MarkdownText Grid.Column="2" Markdown="{Binding Task.Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+								<Border Grid.Column="3" Background="{DynamicResource LabelChipBrush}" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center"
+								        IsVisible="{Binding Task.Region, Converter={x:Static ObjectConverters.IsNotNull}}">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<controls:Octicon Kind="rows" Width="12" Height="12" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" />
+										<TextBlock Text="{Binding Task.Region}" FontSize="12" />
+									</StackPanel>
+								</Border>
+							</Grid>
+							<TextBlock Classes="caption">
+								<Run Text="In review since" />
+								<Run Text="{Binding Since, Converter={x:Static app:Glyphs.LocalTime}}" />
+								<Run Text="{Binding SubmittedBy, StringFormat='· submitted by {0}', TargetNullValue=''}" />
+							</TextBlock>
+							<Grid ColumnDefinitions="*,16,*">
+								<StackPanel IsVisible="{Binding Task.Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+									<TextBlock Classes="section" Text="Summary" />
+									<md:MarkdownView Markdown="{Binding Task.Summary}" />
+								</StackPanel>
+								<StackPanel Grid.Column="2" IsVisible="{Binding Task.Design, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+									<TextBlock Classes="section" Text="Design" />
+									<md:MarkdownView Markdown="{Binding Task.Design}" />
+								</StackPanel>
+							</Grid>
+							<Grid ColumnDefinitions="*,Auto">
+							<HyperlinkButton Classes="markdownLink" VerticalAlignment="Center"
+							                 NavigateUri="{Binding Task.Session, Converter={x:Static app:Glyphs.Link}}"
+							                 IsVisible="{Binding Task.Session, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+								<StackPanel Orientation="Horizontal" Spacing="6">
+									<controls:Octicon Kind="comment-discussion" Width="14" Height="14" Foreground="{DynamicResource AccentBrush}" />
+									<TextBlock Text="Open session" />
+								</StackPanel>
+							</HyperlinkButton>
+							<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+								<Button Content="Send back">
+									<Button.Flyout>
+										<Flyout Placement="TopEdgeAlignedRight">
+											<StackPanel Width="320" Spacing="8">
+												<TextBlock Classes="section" Text="Send back" />
+												<TextBox Text="{Binding Comment}" PlaceholderText="Comment" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" />
+												<Button Content="Send back" IsDefault="True" HorizontalAlignment="Right" Click="SendBackClicked" />
+											</StackPanel>
+										</Flyout>
+									</Button.Flyout>
+								</Button>
+								<Button Content="Approve" IsDefault="True" Command="{Binding ApproveCommand}" />
+							</StackPanel>
+							</Grid>
+						</StackPanel>
+					</Border>
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
+	</ScrollViewer>
+</UserControl>

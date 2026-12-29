@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Taskix.App.ViewModels"
+             xmlns:app="using:Taskix.App"
+             xmlns:core="using:Taskix.Core"
+             xmlns:controls="using:Taskix.App.Controls"
+             x:Class="Taskix.App.Views.EntryHeader"
+             x:DataType="core:Entry">
+	<StackPanel Spacing="4">
+		<StackPanel Orientation="Horizontal" Spacing="8">
+			<controls:Octicon Kind="{Binding Kind, Converter={x:Static app:Glyphs.EntryKindGlyph}}"
+			                  Tone="{Binding Kind, Converter={x:Static app:Glyphs.EntryKindTone}}" VerticalAlignment="Center" />
+			<TextBlock Text="{Binding Kind, Converter={x:Static app:Glyphs.Label}}" FontWeight="SemiBold" VerticalAlignment="Center" />
+			<TextBlock Text="{Binding Ref}" Classes="caption" VerticalAlignment="Center" />
+			<HyperlinkButton Classes="markdownLink" Content="{Binding TaskRef}" VerticalAlignment="Center"
+			                 IsVisible="{Binding TaskRef, Converter={x:Static ObjectConverters.IsNotNull}}"
+			                 Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenCommand}" CommandParameter="{Binding TaskRef}" />
+			<TextBlock Classes="caption" VerticalAlignment="Center">
+				<Run Text="{Binding Author}" />
+				<Run Text="·" />
+				<Run Text="{Binding CreatedAt, Converter={x:Static app:Glyphs.LocalTime}}" />
+			</TextBlock>
+		</StackPanel>
+		<TextBlock Classes="caption" TextWrapping="Wrap" IsVisible="{Binding IsRetracted}"
+		           Text="{Binding RetractedReason, StringFormat='Retracted: {0}'}" />
+	</StackPanel>
+</UserControl>

@@ -104,8 +104,52 @@ public sealed class Database
 		CREATE TRIGGER entries_fts_insert AFTER INSERT ON entries BEGIN
 			INSERT INTO entries_fts (rowid, body) VALUES (new.id, new.body);
 		END;
+		""",
+		"""
+		ALTER TABLE tasks ADD COLUMN design TEXT NOT NULL DEFAULT '';
+		ALTER TABLE tasks ADD COLUMN summary TEXT NOT NULL DEFAULT '';
+
+		DROP TRIGGER tasks_fts_insert;
+		DROP TRIGGER tasks_fts_update;
+		DROP TABLE tasks_fts;
+
+		CREATE VIRTUAL TABLE tasks_fts USING fts5 (title, description, design, summary, content = 'tasks', content_rowid = 'id', tokenize = 'porter unicode61');
+
+		CREATE TRIGGER tasks_fts_insert AFTER INSERT ON tasks BEGIN
+			INSERT INTO tasks_fts (rowid, title, description, design, summary) VALUES (new.id, new.title, new.description, new.design, new.summary);
+		END;
+
+		CREATE TRIGGER tasks_fts_update AFTER UPDATE OF title, description, design, summary ON tasks BEGIN
+			INSERT INTO tasks_fts (tasks_fts, rowid, title, description, design, summary) VALUES ('delete', old.id, old.title, old.description, old.design, old.summary);
+			INSERT INTO tasks_fts (rowid, title, description, design, summary) VALUES (new.id, new.title, new.description, new.design, new.summary);
+		END;
+
+		INSERT INTO tasks_fts (tasks_fts) VALUES ('rebuild');
+		""",
+		"""
+		ALTER TABLE tasks ADD COLUMN session TEXT NOT NULL DEFAULT '';
+		""",
+		"""
+		CREATE TABLE project_aliases (
+			key TEXT PRIMARY KEY,
+			project_id INTEGER NOT NULL REFERENCES projects (id)
+		);
+		""",
+		"""
+		CREATE TABLE regions (
+			id INTEGER PRIMARY KEY,
+			project_id INTEGER NOT NULL REFERENCES projects (id),
+			name TEXT NOT NULL,
+			description TEXT NOT NULL DEFAULT '',
+			position INTEGER NOT NULL,
+			created_at TEXT NOT NULL
+		);
+		CREATE UNIQUE INDEX regions_name ON regions (project_id, name COLLATE NOCASE);
+		ALTER TABLE tasks ADD COLUMN region_id INTEGER REFERENCES regions (id);
 		"""
 	];
+
+	internal static IReadOnlyList<string> Migrations => _migrations;
 
 	private readonly string _connectionString;
 

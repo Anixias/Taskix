@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Taskix.App.ViewModels"
+             xmlns:app="using:Taskix.App"
+             xmlns:core="using:Taskix.Core"
+             xmlns:md="using:Taskix.App.Markdown"
+             xmlns:views="using:Taskix.App.Views"
+             xmlns:controls="using:Taskix.App.Controls"
+             x:Class="Taskix.App.Views.QuestionsView"
+             x:DataType="vm:QuestionsViewModel">
+	<ScrollViewer>
+		<ItemsControl ItemsSource="{Binding Cards}" Margin="18,8,18,18" MaxWidth="900" HorizontalAlignment="Left">
+			<ItemsControl.ItemTemplate>
+				<DataTemplate x:DataType="vm:QuestionCard">
+					<Border Classes="entry" Margin="0,0,0,10">
+						<StackPanel Spacing="10">
+							<views:EntryHeader DataContext="{Binding Entry}" />
+							<md:MarkdownView Markdown="{Binding Entry.Body}" />
+							<TextBox Text="{Binding Answer}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56">
+								<TextBox.KeyBindings>
+									<KeyBinding Gesture="Ctrl+Enter" Command="{Binding SendCommand}" />
+								</TextBox.KeyBindings>
+							</TextBox>
+							<Grid ColumnDefinitions="*,Auto">
+								<ComboBox ItemsSource="{Binding AnswerKinds}" SelectedItem="{Binding AnswerKind}" MinWidth="140">
+									<ComboBox.ItemTemplate>
+										<DataTemplate x:DataType="core:EntryKind">
+											<StackPanel Orientation="Horizontal" Spacing="8">
+												<controls:Octicon Kind="{Binding Converter={x:Static app:Glyphs.EntryKindGlyph}}"
+												                  Tone="{Binding Converter={x:Static app:Glyphs.EntryKindTone}}" />
+												<TextBlock Text="{Binding Converter={x:Static app:Glyphs.Label}}" />
+											</StackPanel>
+										</DataTemplate>
+									</ComboBox.ItemTemplate>
+								</ComboBox>
+								<Button Grid.Column="1" Content="Answer" IsDefault="True" Command="{Binding SendCommand}" />
+							</Grid>
+						</StackPanel>
+					</Border>
+				</DataTemplate>
+			</ItemsControl.ItemTemplate>
+		</ItemsControl>
+	</ScrollViewer>
+</UserControl>

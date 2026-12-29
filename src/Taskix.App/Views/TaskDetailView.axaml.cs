@@ -15,6 +15,8 @@ public sealed partial class TaskDetailView : UserControl
 
 	private void EditLostFocus(object? sender, RoutedEventArgs e) => Detail?.CommitEdits();
 
+	private void StatusPicked(object? sender, TappedEventArgs e) => this.FindControl<Button>("StatusButton")?.Flyout?.Hide();
+
 	private void TitleClicked(object? sender, PointerReleasedEventArgs e)
 	{
 		if (Detail is not { } detail || e.InitialPressMouseButton != MouseButton.Left)
@@ -23,12 +25,12 @@ public sealed partial class TaskDetailView : UserControl
 		FocusEditor("TitleBox");
 	}
 
-	private void EditDescriptionClicked(object? sender, RoutedEventArgs e)
+	private void EditSectionClicked(object? sender, RoutedEventArgs e)
 	{
-		if (Detail is not { } detail)
+		if (Detail is not { } detail || sender is not Button { Tag: string field })
 			return;
-		detail.IsEditingDescription = true;
-		FocusEditor("DescriptionBox");
+		detail.StartEditing(field);
+		FocusEditor($"{field}Box");
 	}
 
 	private void FocusEditor(string name)

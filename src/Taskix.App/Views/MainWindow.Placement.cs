@@ -7,8 +7,24 @@ namespace Taskix.App.Views;
 
 public sealed partial class MainWindow
 {
+	private const int RestoreCommand = 9;
+
 	private ScreenBounds? restoreBounds;
 	private WindowMode restoreMode;
+
+	public void BringToFront()
+	{
+		if (WindowState == WindowState.Minimized)
+		{
+			if (OperatingSystem.IsWindows() && TryGetPlatformHandle() is { HandleDescriptor: "HWND" } handle)
+				ShowWindow(handle.Handle, RestoreCommand);
+			else
+				WindowState = restoreMode == WindowMode.Maximized ? WindowState.Maximized : WindowState.Normal;
+		}
+
+		Show();
+		Activate();
+	}
 
 	public void UsePlacement(AppState state, string path)
 	{
@@ -27,6 +43,7 @@ public sealed partial class MainWindow
 			if (WorkingAreas().Count > 0)
 				state.Window = WindowPlacement.From(restoreBounds ?? CurrentBounds(), CurrentMode());
 			state.Project = (DataContext as MainViewModel)?.SelectedProject?.Key;
+			state.CollapsedColumns = (DataContext as MainViewModel)?.CollapsedColumns ?? state.CollapsedColumns;
 			state.Save(path);
 		};
 	}
@@ -92,4 +109,7 @@ public sealed partial class MainWindow
 
 	private double ScalingAt(ScreenBounds bounds) =>
 		Screens.ScreenFromPoint(new PixelPoint(bounds.X, bounds.Y))?.Scaling is > 0 and var scaling ? scaling : Math.Max(DesktopScaling, 1);
+
+	[System.Runtime.InteropServices.LibraryImport("user32.dll")]
+	private static partial void ShowWindow(nint window, int command);
 }

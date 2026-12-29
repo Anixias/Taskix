@@ -48,7 +48,10 @@ public enum ActivityKind
 	Unlinked
 }
 
-public sealed record Project(long Id, string Key, string Name, string Description, IReadOnlyList<string> Paths, DateTimeOffset CreatedAt);
+public sealed record Project(long Id, string Key, string Name, string Description, IReadOnlyList<string> Paths, DateTimeOffset CreatedAt, IReadOnlyList<string> Aliases)
+{
+	public bool Answers(string key) => Key.Equals(key, StringComparison.OrdinalIgnoreCase) || Aliases.Contains(key, StringComparer.OrdinalIgnoreCase);
+}
 
 public sealed record TaskItem(
 	string ProjectKey,
@@ -62,7 +65,11 @@ public sealed record TaskItem(
 	string? ClaimedBy,
 	DateTimeOffset? ClaimedAt,
 	DateTimeOffset CreatedAt,
-	DateTimeOffset UpdatedAt)
+	DateTimeOffset UpdatedAt,
+	string Design,
+	string Summary,
+	string Session,
+	string? Region)
 {
 	public string Ref => Refs.Task(ProjectKey, Number);
 	public bool IsClosed => Status is Status.Done or Status.Dropped;
@@ -103,7 +110,11 @@ public sealed record TaskDetail(
 	IReadOnlyList<TaskItem> Subtasks,
 	IReadOnlyList<TaskLink> Links,
 	IReadOnlyList<Entry> Entries,
-	IReadOnlyList<ActivityItem> History);
+	IReadOnlyList<ActivityItem> History)
+{
+	public DateTimeOffset StatusSince =>
+		History.LastOrDefault(item => item.Kind == ActivityKind.TaskChanged && item.Field == "status")?.At ?? Task.CreatedAt;
+}
 
 public sealed record ProjectBrief(
 	Project Project,
@@ -112,7 +123,13 @@ public sealed record ProjectBrief(
 	IReadOnlyList<TaskItem> Ready,
 	IReadOnlyList<TaskItem> RecentlyDone,
 	IReadOnlyList<Entry> OpenQuestions,
-	IReadOnlyList<Entry> RecentKnowledge);
+	IReadOnlyList<Entry> RecentKnowledge,
+	IReadOnlyList<ReturnedTask> Returned,
+	IReadOnlyList<Region> Regions);
+
+public sealed record Region(long Id, string Name, string Description);
+
+public sealed record ReturnedTask(TaskItem Task, string By, DateTimeOffset At, Entry? Comment);
 
 public sealed record SearchHit(TaskItem? Task, Entry? Entry, string Snippet);
 
@@ -120,6 +137,14 @@ public sealed record TaskChanges
 {
 	public string? Title { get; init; }
 	public string? Description { get; init; }
+
+	public string? Design { get; init; }
+
+	public string? Summary { get; init; }
+
+	public string? Session { get; init; }
+
+	public string? Region { get; init; }
 	public Status? Status { get; init; }
 	public Priority? Priority { get; init; }
 	public string? Parent { get; init; }
@@ -133,6 +158,7 @@ public sealed record TaskQuery
 	public string? Label { get; init; }
 	public string? ClaimedBy { get; init; }
 	public string? Parent { get; init; }
+	public string? Region { get; init; }
 	public int Limit { get; init; } = 100;
 }
 

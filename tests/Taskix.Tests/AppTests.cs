@@ -42,7 +42,7 @@ public sealed class AppTests : IDisposable
 		var review = Column(window, Status.Review);
 		review.BringIntoView();
 		HeadlessApp.Settle(window);
-		var target = window.PointOf(review, 60, 120);
+		var target = window.PointOf(review, review.Bounds.Width / 2, 120);
 		Assert.Same(review, (window.InputHitTest(target) as Visual)?.GetSelfAndVisualAncestors().OfType<Border>().FirstOrDefault(border => border.Classes.Contains("column")));
 		var data = new DataTransfer();
 		data.Add(DataTransferItem.Create(BoardView.TaskFormat, "TSK-2"));
@@ -88,7 +88,7 @@ public sealed class AppTests : IDisposable
 		var (window, main) = Show(Taskix);
 		main.Open("TSK-2");
 		var detail = main.Detail!;
-		var question = detail.Timeline.Single(item => item.Entry?.Kind == EntryKind.Question).Entry!;
+		var question = detail.Discussion.Single(item => item.Entry?.Kind == EntryKind.Question).Entry!;
 
 		detail.Title = "Renamed card";
 		detail.Labels = "UI, board";
@@ -104,7 +104,7 @@ public sealed class AppTests : IDisposable
 		Assert.Equal(["board", "ui"], task.Task.Labels);
 		Assert.All(task.History.Where(item => item.Kind == ActivityKind.TaskChanged), item => Assert.Equal(MainViewModel.Actor, item.Actor));
 		Assert.Empty(Taskix.Brief("TSK").OpenQuestions);
-		Assert.Contains(detail.Timeline, item => item.Entry?.ReplyTo == question.Id && item.Entry.Kind == EntryKind.Decision);
+		Assert.Contains(detail.Discussion, item => item.Entry?.ReplyTo == question.Id && item.Entry.Kind == EntryKind.Decision);
 		Assert.Equal(("", null), (detail.NewEntryBody, detail.ReplyTo));
 		Assert.Equal("Renamed card", Cards(main, Status.Ready).Single(card => card.Task.Ref == "TSK-2").Task.Title);
 
@@ -141,7 +141,7 @@ public sealed class AppTests : IDisposable
 		Assert.Equal("Card to move now", Taskix.GetTask("TSK-2").Task.Title);
 		Assert.False(main.Detail.IsEditingTitle);
 
-		var pencil = view.GetVisualDescendants().OfType<Button>().Single(button => button.Content is Octicon { Kind: "pencil" });
+		var pencil = view.GetVisualDescendants().OfType<Button>().Single(button => button is { Content: Octicon { Kind: "pencil" }, Tag: "Description" });
 		var pencilCenter = window.PointOf(pencil, pencil.Bounds.Width / 2, pencil.Bounds.Height / 2);
 		window.MouseDown(pencilCenter, MouseButton.Left);
 		window.MouseUp(pencilCenter, MouseButton.Left);
@@ -170,8 +170,29 @@ public sealed class AppTests : IDisposable
 		{
 			var taskix = new TaskixService(new Database(copy));
 			var (window, main) = Show(taskix);
-			var busiest = main.Board.Columns.SelectMany(column => column.Cards).MaxBy(card => taskix.GetTask(card.Task.Ref).Entries.Count)!;
+			var busiest = main.Board.Cells.SelectMany(column => column.Cards).MaxBy(card => taskix.GetTask(card.Task.Ref).Entries.Count)!;
 			taskix.AddEntry("capture#0", EntryKind.Finding, MarkdownSample, busiest.Task.Ref);
+			taskix.AddEntry("capture#0", EntryKind.Question, "Should the history view group by **day** or by agent session?", busiest.Task.Ref);
+			taskix.UpdateTask("capture#0", busiest.Task.Ref, new TaskChanges
+			{
+				Design = "- One SQLite board shared by every agent\n- Every write logs its `activity` row in the same transaction\n- Leaves out: auth, remote access",
+				Summary = "Built `Taskix.Core` and the stdio server; **16 tools**. Verified with a real stdio session and 100 concurrent writers."
+			});
+			window.Width = 2000;
+			window.Height = 1080;
+			HeadlessApp.Settle(window);
+			window.CaptureRenderedFrame()!.Save(Path.Combine(output, "wide.png"), PngBitmapEncoderOptions.Default);
+			window.Width = 1480;
+			window.Height = 900;
+			taskix.CreateRegion("capture#0", "TSK", "Desktop app", "The Avalonia app: board, ticket pane, pages.");
+			taskix.CreateRegion("capture#0", "TSK", "Agent server", "The MCP server and the tools agents use.");
+			foreach (var task in taskix.ListTasks("TSK", new TaskQuery { IncludeClosed = true, Limit = int.MaxValue }))
+			{
+				var region = task.Labels.Contains("ui") ? "Desktop app" : task.Labels.Contains("mcp") ? "Agent server" : null;
+				if (region is not null)
+					taskix.UpdateTask("capture#0", task.Ref, new TaskChanges { Region = region });
+			}
+
 			main.Poll();
 			main.Open(busiest.Task.Ref);
 			foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
@@ -183,6 +204,18 @@ public sealed class AppTests : IDisposable
 				HeadlessApp.Settle(window);
 				window.CaptureRenderedFrame()!.Save(Path.Combine(output, $"detail-{variant.Key.ToString()!.ToLowerInvariant()}.png"), PngBitmapEncoderOptions.Default);
 				window.GetVisualDescendants().OfType<TaskDetailView>().Single().GetVisualDescendants().OfType<ScrollViewer>().MaxBy(viewer => viewer.Extent.Height)!.ScrollToHome();
+				foreach (var (index, page) in new[] { (1, "review"), (2, "questions"), (3, "history"), (4, "knowledge") })
+				{
+					main.PageIndex = index;
+					HeadlessApp.Settle(window);
+					window.CaptureRenderedFrame()!.Save(Path.Combine(output, $"{page}-{variant.Key.ToString()!.ToLowerInvariant()}.png"), PngBitmapEncoderOptions.Default);
+				}
+
+				main.PageIndex = 0;
+				main.EditProjectCommand.Execute(null);
+				HeadlessApp.Settle(window);
+				window.CaptureRenderedFrame()!.Save(Path.Combine(output, $"project-{variant.Key.ToString()!.ToLowerInvariant()}.png"), PngBitmapEncoderOptions.Default);
+				main.Open(busiest.Task.Ref);
 			}
 
 			Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
@@ -242,7 +275,7 @@ public sealed class AppTests : IDisposable
 	}
 
 	private static IEnumerable<CardViewModel> Cards(MainViewModel main, Status status) =>
-		main.Board.Columns.Single(column => column.Status == status).Cards;
+		main.Board.Cells.Single(column => column.Status == status).Cards;
 
 	private static Border Card(Window window, string taskRef) =>
 		window.GetVisualDescendants().OfType<Border>()

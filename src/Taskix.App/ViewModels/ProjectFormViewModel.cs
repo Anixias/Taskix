@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Taskix.App.ViewModels;
@@ -21,6 +22,7 @@ public sealed partial class ProjectFormViewModel : ObservableObject
 	[ObservableProperty]
 	public partial string? Error { get; set; }
 
+	[MemberNotNull(nameof(Key), nameof(Name), nameof(Description), nameof(Folder))]
 	public void Reset()
 	{
 		Key = "";

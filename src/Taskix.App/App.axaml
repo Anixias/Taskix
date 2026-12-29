@@ -71,6 +71,7 @@
 					<SolidColorBrush x:Key="ErrorBrush">#22DC2626</SolidColorBrush>
 					<SolidColorBrush x:Key="CodeBrush">#0F000000</SolidColorBrush>
 					<SolidColorBrush x:Key="AccentBrush">#5B58C4</SolidColorBrush>
+					<SolidColorBrush x:Key="SelectedItemBrush">#1A5B58C4</SolidColorBrush>
 				</ResourceDictionary>
 				<ResourceDictionary x:Key="Dark">
 					<SolidColorBrush x:Key="MenuFlyoutPresenterBackground">#121214</SolidColorBrush>
@@ -137,6 +138,7 @@
 					<SolidColorBrush x:Key="ErrorBrush">#33EF4444</SolidColorBrush>
 					<SolidColorBrush x:Key="CodeBrush">#1AFFFFFF</SolidColorBrush>
 					<SolidColorBrush x:Key="AccentBrush">#7D7AE0</SolidColorBrush>
+					<SolidColorBrush x:Key="SelectedItemBrush">#2E7D7AE0</SolidColorBrush>
 				</ResourceDictionary>
 			</ResourceDictionary.ThemeDictionaries>
 			<Thickness x:Key="MenuFlyoutItemThemePadding">10,5,10,6</Thickness>
@@ -195,6 +197,28 @@
 			<Setter Property="FontSize" Value="12" />
 			<Setter Property="FontWeight" Value="SemiBold" />
 			<Setter Property="Margin" Value="0,0,0,6" />
+		</Style>
+		<Style Selector="Border.entry">
+			<Setter Property="Background" Value="{DynamicResource CardBrush}" />
+			<Setter Property="BorderBrush" Value="{DynamicResource CardEdgeBrush}" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="CornerRadius" Value="6" />
+			<Setter Property="Padding" Value="10,8" />
+		</Style>
+		<Style Selector="Border.entry.retracted">
+			<Setter Property="Opacity" Value="0.55" />
+		</Style>
+		<Style Selector="Border.badge">
+			<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+			<Setter Property="CornerRadius" Value="9" />
+			<Setter Property="MinWidth" Value="18" />
+			<Setter Property="Padding" Value="5,1" />
+		</Style>
+		<Style Selector="Border.badge > TextBlock">
+			<Setter Property="Foreground" Value="White" />
+			<Setter Property="FontSize" Value="11" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="HorizontalAlignment" Value="Center" />
 		</Style>
 		<Style Selector="Separator">
 			<Setter Property="Background" Value="{DynamicResource MenuSeparatorBrush}" />
