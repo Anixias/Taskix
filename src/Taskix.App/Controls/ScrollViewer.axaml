@@ -1,0 +1,47 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:Taskix.App.Controls">
+	<ControlTheme x:Key="{x:Type ScrollViewer}" TargetType="ScrollViewer">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Template">
+			<ControlTemplate>
+				<Grid ColumnDefinitions="*,Auto" RowDefinitions="*,Auto">
+					<controls:SmoothScrollPresenter x:Name="PART_ContentPresenter"
+					                                Background="{TemplateBinding Background}"
+					                                HorizontalSnapPointsType="{TemplateBinding HorizontalSnapPointsType}"
+					                                VerticalSnapPointsType="{TemplateBinding VerticalSnapPointsType}"
+					                                HorizontalSnapPointsAlignment="{TemplateBinding HorizontalSnapPointsAlignment}"
+					                                VerticalSnapPointsAlignment="{TemplateBinding VerticalSnapPointsAlignment}"
+					                                Padding="{TemplateBinding Padding}"
+					                                ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}">
+						<controls:SmoothScrollPresenter.GestureRecognizers>
+							<ScrollGestureRecognizer CanHorizontallyScroll="{Binding #PART_ContentPresenter.CanHorizontallyScroll}"
+							                         CanVerticallyScroll="{Binding #PART_ContentPresenter.CanVerticallyScroll}"
+							                         IsScrollInertiaEnabled="{Binding #PART_ContentPresenter.(ScrollViewer.IsScrollInertiaEnabled)}"
+							                         Offset="{Binding #PART_ContentPresenter.Offset}"
+							                         Viewport="{Binding #PART_ContentPresenter.Viewport}"
+							                         Extent="{Binding #PART_ContentPresenter.Extent}" />
+						</controls:SmoothScrollPresenter.GestureRecognizers>
+					</controls:SmoothScrollPresenter>
+					<ScrollBar Name="PART_HorizontalScrollBar" Grid.Row="1" Grid.Column="0" Orientation="Horizontal" />
+					<ScrollBar Name="PART_VerticalScrollBar" Grid.Row="0" Grid.Column="1" Orientation="Vertical" />
+					<Panel Name="PART_ScrollBarsSeparator" Grid.Row="1" Grid.Column="1" Opacity="0"
+					       Background="{DynamicResource ScrollViewerScrollBarsSeparatorBackground}">
+						<Panel.Transitions>
+							<Transitions>
+								<DoubleTransition Property="Opacity" Duration="0:0:0.1" />
+							</Transitions>
+						</Panel.Transitions>
+					</Panel>
+				</Grid>
+			</ControlTemplate>
+		</Setter>
+		<Style Selector="^[IsExpanded=true] /template/ Panel#PART_ScrollBarsSeparator">
+			<Setter Property="Opacity" Value="1" />
+		</Style>
+		<Style Selector="^[AllowAutoHide=True] /template/ ScrollContentPresenter#PART_ContentPresenter">
+			<Setter Property="Grid.ColumnSpan" Value="2" />
+			<Setter Property="Grid.RowSpan" Value="2" />
+		</Style>
+	</ControlTheme>
+</ResourceDictionary>
